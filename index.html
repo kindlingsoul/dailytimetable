@@ -1754,6 +1754,29 @@ button:hover{ opacity:0.85; }
 .mini-cal-legend-hol{ color:var(--stamp); font-weight:700; }
 .mini-cal-day.has-data::after{ bottom:auto; top:3px; left:auto; right:3px; transform:none; }
 
+/* Habits: pop-up calendar to pick which day to tick */
+.trk-daypick{ border:0; background:transparent; font:inherit; font-weight:600; color:var(--trk-ink, #2B1E22); padding:6px 10px; border-radius:8px; cursor:pointer; }
+.trk-daypick:hover{ background:#fff; }
+.trk-daynav .trk-daypick{ width:auto; height:auto; min-height:36px; font-size:14px; color:var(--trk-ink); white-space:nowrap; }
+.trk-pick{ align-self:center; width:100%; max-width:320px; background:#fff; border:1px solid var(--trk-pink-line); border-radius:14px; padding:10px; box-shadow:0 6px 18px rgba(200,67,111,0.12); }
+.trk-pick-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; }
+.trk-pick-head button{ width:36px; height:32px; border:0; background:var(--trk-pink-soft); border-radius:8px; color:var(--trk-pink-dark); font-size:18px; }
+.trk-pick-head button:disabled{ opacity:.35; }
+.trk-pick-grid{ display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:3px; text-align:center; }
+.trk-pick-dow{ font-size:11px; color:var(--trk-muted); padding:2px 0; }
+.trk-pick-day{ position:relative; height:36px; border:1px solid transparent; border-radius:8px; background:transparent; font-size:13px; color:var(--trk-ink, #2B1E22); }
+.trk-pick-day:not(:disabled):hover{ border-color:var(--trk-pink); }
+.trk-pick-day:disabled{ color:#CDBCC2; }
+.trk-pick-day.today{ font-weight:700; border-color:var(--trk-gold); }
+.trk-pick-day.sel{ background:var(--trk-pink); border-color:var(--trk-pink); color:#fff; font-weight:700; }
+.trk-pick-day.has::after{ content:""; position:absolute; bottom:4px; left:50%; transform:translateX(-50%); width:4px; height:4px; border-radius:50%; background:var(--trk-gold); }
+.trk-pick-day.sel.has::after{ background:#fff; }
+.trk-pick-day.in{ background:var(--trk-pink-soft); color:var(--trk-pink-dark); }
+.trk-toggle button{ white-space:nowrap; }
+#trkSummaryPage > .trk-head{ flex-wrap:wrap; row-gap:6px; }
+#trkSummaryPage > .trk-head h2{ white-space:nowrap; }
+.trk-page > *{ flex-shrink:0; }
+
 /* On the Tracker, hide the timetable-only lines under the title */
 .in-tracker header .subtitle, .in-tracker #dayWeatherHoliday{ display:none !important; }
 
@@ -4862,9 +4885,9 @@ function attachCurrentDayListener() {
 </script>
 
 <!-- TRACKER: habit tracker and repeating to-dos (must load after the script above) -->
-<script src="js/sg-calendar.js"></script>
-<script src="js/task-repeats.js"></script>
-<script src="js/tracker.js"></script>
+<script src="js/sg-calendar.js?v=2026-12-20b"></script>
+<script src="js/task-repeats.js?v=2026-12-20b"></script>
+<script src="js/tracker.js?v=2026-12-20b"></script>
 
 </body>
 </html>

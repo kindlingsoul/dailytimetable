@@ -680,12 +680,45 @@
       <div class="trk-head"><h2>Habits</h2><button type="button" class="trk-btn-outline" data-act="edit-habits">Edit</button></div>
       <div class="trk-daynav">
         <button type="button" data-act="day" data-step="-1" aria-label="Previous day" ${viewDate <= minDate ? 'disabled' : ''}>&#8249;</button>
-        <span>${esc(prettyDay(viewDate))}</span>
+        <button type="button" class="trk-daypick" data-act="pickday" aria-expanded="${pickOpen}" title="Pick a day">${esc(prettyDay(viewDate))} &#9662;</button>
         <button type="button" data-act="day" data-step="1" aria-label="Next day" ${viewDate >= today ? 'disabled' : ''}>&#8250;</button>
       </div>
+      ${pickOpen ? dayPickerHtml(minDate, today) : ''}
       ${frozen ? '<p class="trk-note">This day is blocked out, so streaks are frozen. Ticks still count.</p>' : ''}
       <ul class="trk-list">${rows || '<li class="trk-empty">Loading your habits…</li>'}</ul>`;
   }
+  // Small pop-up calendar under the date: tap a day to tick habits for it.
+  // Only today and the last DAYS_BACK days can be picked (the catch-up rule).
+  let pickOpen = false, pickMonth = null; // pickMonth = 'YYYY-MM'
+  function dayPickerHtml(minDate, today) {
+    const ym = pickMonth || viewDate.slice(0, 7);
+    const [y, m] = ym.split('-').map(Number);
+    const first = new Date(y, m - 1, 1), daysIn = new Date(y, m, 0).getDate();
+    const lead = (first.getDay() + 6) % 7;
+    const monthName = first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+    let cells = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(d => `<span class="trk-pick-dow">${d}</span>`).join('');
+    for (let i = 0; i < lead; i++) cells += '<span></span>';
+    const vis = habits.filter(h => !h.hidden);
+    for (let d = 1; d <= daysIn; d++) {
+      const ds = `${y}-${pad(m)}-${pad(d)}`;
+      const ok = ds <= today && ds >= minDate;
+      const n = vis.filter(h => isDone(h.id, ds)).length;
+      const cls = ['trk-pick-day', ds === viewDate ? 'sel' : '', ds === today ? 'today' : '', n ? 'has' : ''].join(' ').trim();
+      const tip = `${shortDay(ds)}${n ? `: ${n} habit${n === 1 ? '' : 's'} ticked` : ''}${ok ? '' : ' (too far back to change)'}`;
+      cells += `<button type="button" class="${cls}" data-act="pickgo" data-date="${ds}" ${ok ? '' : 'disabled'} title="${esc(tip)}">${d}</button>`;
+    }
+    const prevYm = toStr(new Date(y, m - 2, 1)).slice(0, 7), nextYm = toStr(new Date(y, m, 1)).slice(0, 7);
+    return `<div class="trk-pick" role="dialog" aria-label="Pick a day">
+      <div class="trk-pick-head">
+        <button type="button" data-act="pickmonth" data-ym="${prevYm}" aria-label="Previous month" ${prevYm < minDate.slice(0, 7) ? 'disabled' : ''}>&#8249;</button>
+        <b>${esc(monthName)}</b>
+        <button type="button" data-act="pickmonth" data-ym="${nextYm}" aria-label="Next month" ${nextYm > today.slice(0, 7) ? 'disabled' : ''}>&#8250;</button>
+      </div>
+      <div class="trk-pick-grid">${cells}</div>
+      <p class="trk-note">Dot = habits ticked that day. You can catch up on the last ${DAYS_BACK} days.</p>
+    </div>`;
+  }
+
   function ledgerAmount(id) { const e = ledger.find(x => x.id === id); return e ? e.amount : null; }
 
   function habitEditHtml() {
@@ -820,8 +853,14 @@
   // Reads only what is already loaded (habit ticks, ledger, goals): no extra Firestore reads.
   let sumMode = 'week';
   let sumOffset = 0; // 0 = this week/month, -1 = the one before, ...
+  let sumCustom = null;              // { start, end } when sumMode === 'custom'
+  let spickOpen = false, spickMonth = null, spickStart = null;
   function periodRange(mode, offset) {
     const t = todayStr();
+    if (mode === 'custom' && sumCustom) {
+      const len = datesIn(sumCustom.start, sumCustom.end).length;
+      return { start: addDays(sumCustom.start, offset * len), end: addDays(sumCustom.end, offset * len) };
+    }
     if (mode === 'week') {
       const [y, m, d] = t.split('-').map(Number);
       const dow = (new Date(y, m - 1, d).getDay() + 6) % 7; // Monday = 0
@@ -847,6 +886,36 @@
     const todos = inRange.filter(e => e.kind === 'task').length;
     return { days, done, possible, coins, todos, pct: possible ? Math.round(done / possible * 100) : 0 };
   }
+  // Summary: pop-up calendar to choose your own date range (tap the first day, then the last).
+  function rangePickerHtml() {
+    const today = todayStr();
+    const ym = spickMonth || (sumCustom ? sumCustom.end : today).slice(0, 7);
+    const [y, m] = ym.split('-').map(Number);
+    const first = new Date(y, m - 1, 1), daysIn = new Date(y, m, 0).getDate();
+    const lead = (first.getDay() + 6) % 7;
+    const monthName = first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+    const sel = spickStart ? { start: spickStart, end: spickStart } : (sumMode === 'custom' && sumCustom ? sumCustom : null);
+    let cells = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(d => `<span class="trk-pick-dow">${d}</span>`).join('');
+    for (let i = 0; i < lead; i++) cells += '<span></span>';
+    for (let d = 1; d <= daysIn; d++) {
+      const ds = `${y}-${pad(m)}-${pad(d)}`;
+      const inSel = sel && ds >= sel.start && ds <= sel.end;
+      const edge = sel && (ds === sel.start || ds === sel.end);
+      const cls = ['trk-pick-day', edge ? 'sel' : (inSel ? 'in' : ''), ds === today ? 'today' : ''].join(' ').trim();
+      cells += `<button type="button" class="${cls}" data-act="spickgo" data-date="${ds}" ${ds > today ? 'disabled' : ''}>${d}</button>`;
+    }
+    const prevYm = toStr(new Date(y, m - 2, 1)).slice(0, 7), nextYm = toStr(new Date(y, m, 1)).slice(0, 7);
+    return `<div class="trk-pick" role="dialog" aria-label="Pick dates">
+      <div class="trk-pick-head">
+        <button type="button" data-act="spickmonth" data-ym="${prevYm}" aria-label="Previous month">&#8249;</button>
+        <b>${esc(monthName)}</b>
+        <button type="button" data-act="spickmonth" data-ym="${nextYm}" aria-label="Next month" ${nextYm > today.slice(0, 7) ? 'disabled' : ''}>&#8250;</button>
+      </div>
+      <div class="trk-pick-grid">${cells}</div>
+      <p class="trk-note">${spickStart ? `From ${esc(shortDay(spickStart))}. Now tap the last day (or the same day again for just one day).` : 'Tap the first day, then the last day.'}</p>
+    </div>`;
+  }
+
   function bestStreakEver(habitId) {
     const keys = Object.keys(logs).sort();
     if (!keys.length) return 0;
@@ -865,7 +934,7 @@
 
   function renderSummary() {
     const el = $('trkSummaryPage'); if (!el) return;
-    const unit = sumMode === 'week' ? 'week' : 'month';
+    const unit = sumMode === 'custom' ? 'period' : (sumMode === 'week' ? 'week' : 'month');
     const range = periodRange(sumMode, sumOffset);
     const prevRange = periodRange(sumMode, sumOffset - 1);
     const now = periodStats(range);
@@ -873,10 +942,13 @@
     const prevEnd = addDays(prevRange.start, Math.max(now.days.length - 1, 0));
     const prev = periodStats({ start: prevRange.start, end: prevEnd < prevRange.end ? prevEnd : prevRange.end });
     const today = todayStr();
-    const label = sumMode === 'week'
+    const label = sumMode === 'custom'
+      ? `${shortDay(range.start)} to ${shortDay(range.end)}`
+      : sumMode === 'week'
       ? `${shortDay(range.start).replace('Today', 'Today')} to ${shortDay(range.end)}`
       : new Date(Number(range.start.slice(0, 4)), Number(range.start.slice(5, 7)) - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
     const allDays = datesIn(range.start, range.end);
+    const short = allDays.length <= 7; // a week or less: day letters and the tick grid
 
     // Coins each day
     const perDay = allDays.map(d => ledger.filter(e => e.date === d && e.amount > 0).reduce((s, e) => s + e.amount, 0));
@@ -887,12 +959,12 @@
       const h = Math.round(v / maxCoins * 100);
       const cls = d === today ? ' today' : (d > today ? ' future' : '');
       return `<div class="trk-bar-col" title="${esc(shortDay(d))}: ${d > today ? 'coming up' : v + ' coins'}">
-        ${i === bestIdx && sumMode === 'week' ? `<span class="trk-bar-val">${v}</span>` : ''}
+        ${i === bestIdx && short ? `<span class="trk-bar-val">${v}</span>` : ''}
         <span class="trk-bar-fill${cls}" style="height:${h}%"></span></div>`;
     }).join('');
     const barLabels = allDays.map((d, i) => {
       const [y, m, dd] = d.split('-').map(Number);
-      const txt = sumMode === 'week' ? ['S', 'M', 'T', 'W', 'T', 'F', 'S'][new Date(y, m - 1, dd).getDay()] : ((dd === 1 || dd % 7 === 0) ? dd : '');
+      const txt = short ? ['S', 'M', 'T', 'W', 'T', 'F', 'S'][new Date(y, m - 1, dd).getDay()] : ((dd === 1 || dd % 7 === 0) ? dd : '');
       return `<span>${txt}</span>`;
     }).join('');
 
@@ -900,7 +972,7 @@
     const vis = habits.filter(h => !h.hidden);
     const elapsed = now.days.length;
     let habitRows;
-    if (sumMode === 'week') {
+    if (short) {
       habitRows = vis.map(h => {
         const cells = allDays.map(d => {
           const st = d > today ? 'future' : (isDone(h.id, d) ? 'on' : (isFrozen(d) ? 'frozen' : 'off'));
@@ -945,16 +1017,18 @@
 
     const tile = (title, big, sub) => `<div class="trk-tile"><span class="trk-sub">${title}</span><b>${big}</b><span class="trk-sub">${sub}</span></div>`;
     el.innerHTML = `
-      <div class="trk-head"><h2>${sumMode === 'week' ? 'This week' : 'This month'}</h2>
+      <div class="trk-head"><h2>${sumMode === 'custom' ? 'Your dates' : (sumMode === 'week' ? 'This week' : 'This month')}</h2>
         <div class="trk-toggle" role="group" aria-label="Period">
           <button type="button" data-act="smode" data-mode="week" aria-pressed="${sumMode === 'week'}">Week</button>
           <button type="button" data-act="smode" data-mode="month" aria-pressed="${sumMode === 'month'}">Month</button>
+          <button type="button" data-act="spick" aria-pressed="${sumMode === 'custom'}">Pick dates</button>
         </div></div>
       <div class="trk-daynav">
         <button type="button" data-act="sstep" data-step="-1" aria-label="Previous ${unit}">&#8249;</button>
-        <span>${esc(label)}</span>
+        <button type="button" class="trk-daypick" data-act="spick" aria-expanded="${spickOpen}" title="Pick your own dates">${esc(label)} &#9662;</button>
         <button type="button" data-act="sstep" data-step="1" aria-label="Next ${unit}" ${sumOffset >= 0 ? 'disabled' : ''}>&#8250;</button>
       </div>
+      ${spickOpen ? rangePickerHtml() : ''}
       <div class="trk-tiles">
         ${tile('Habits done', now.done, `of ${now.possible} so far · ${vsText(now.done, prev.done, unit)}`)}
         ${tile('Consistency', now.pct + '%', 'Sets her happiness in the game')}
@@ -964,8 +1038,8 @@
       <section class="trk-card"><div class="trk-head"><h3>Goals</h3><span class="trk-sub">${gInRange} reached this ${unit} · ${openGoals.length} in progress</span></div>
         ${goalRows || '<p class="trk-note">No goals in progress.</p>'}</section>
       <section class="trk-card"><h3>Coins earned each day</h3>
-        <div class="trk-bars${sumMode === 'month' ? ' month' : ''}">${bars}</div>
-        <div class="trk-bar-labels${sumMode === 'month' ? ' month' : ''}">${barLabels}</div>
+        <div class="trk-bars${short ? '' : ' month'}">${bars}</div>
+        <div class="trk-bar-labels${short ? '' : ' month'}">${barLabels}</div>
         <p class="trk-note">Today's bar is lighter because the day isn't over.</p></section>
       <section class="trk-card"><h3>Habits this ${unit}</h3>${habitRows || '<p class="trk-note">No habits yet.</p>'}</section>
       <section class="trk-card"><h3>Streaks</h3>
@@ -1030,6 +1104,9 @@
       if (next > todayStr() || next < addDays(todayStr(), -DAYS_BACK)) return;
       viewDate = next; renderHabits(); renderTasks();
     }
+    else if (act === 'pickday') { pickOpen = !pickOpen; pickMonth = null; renderHabits(); }
+    else if (act === 'pickmonth') { pickMonth = b.dataset.ym; renderHabits(); }
+    else if (act === 'pickgo') { viewDate = b.dataset.date; pickOpen = false; pickMonth = null; renderHabits(); renderTasks(); }
     else if (act === 'edit-habits') { editingHabits = habits.map(h => Object.assign({}, h)); renderHabits(); }
     else if (act === 'hcancel') { editingHabits = null; renderHabits(); }
     else if (act === 'hsave') saveHabitEdits();
@@ -1053,7 +1130,16 @@
     else if (act === 'scancel') { addingStepFor = null; renderGoals(); }
     else if (act === 'ssave') addStep(b.dataset.goal);
     else if (act === 'sdel') deleteStep(b.dataset.goal, b.dataset.step);
-    else if (act === 'smode') { sumMode = b.dataset.mode; sumOffset = 0; renderSummary(); }
+    else if (act === 'smode') { sumMode = b.dataset.mode; sumOffset = 0; spickOpen = false; spickStart = null; renderSummary(); }
+    else if (act === 'spick') { spickOpen = !spickOpen; spickStart = null; spickMonth = null; renderSummary(); }
+    else if (act === 'spickmonth') { spickMonth = b.dataset.ym; renderSummary(); }
+    else if (act === 'spickgo') {
+      const d = b.dataset.date;
+      if (!spickStart) { spickStart = d; renderSummary(); return; }
+      const a = spickStart < d ? spickStart : d, z = spickStart < d ? d : spickStart;
+      sumCustom = { start: a, end: z }; sumMode = 'custom'; sumOffset = 0;
+      spickOpen = false; spickStart = null; spickMonth = null; renderSummary();
+    }
     else if (act === 'sstep') { sumOffset = Math.min(0, sumOffset + Number(b.dataset.step)); renderSummary(); }
     else if (act === 'gdel') deleteGoal(b.dataset.id);
     else if (act === 'more') { ledgerShown += LEDGER_PAGE; renderLedger(); }
