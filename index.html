@@ -1585,6 +1585,294 @@ button:hover{ opacity:0.85; }
   .block-range-form{ padding:16px; max-width:none; }
 }
 
+
+/* ============================================================
+   TRACKER (added for the habit tracker) — pink and gold
+   Everything below only styles the Tracker tab, the
+   Timetable | Tracker switch and the Repeat panel in to-dos.
+   ============================================================ */
+:root{
+  --trk-pink:#C8436F;
+  --trk-pink-dark:#A8325E;
+  --trk-pink-soft:#FCEBF0;
+  --trk-pink-line:#EBC9D3;
+  --trk-gold:#D9B45A;
+  --trk-gold-soft:#FFF8E6;
+  --trk-gold-text:#7A5A14;
+  --trk-ink:#2B1E22;
+  --trk-muted:#6E5A60;
+}
+.view-switch{
+  display:flex; gap:4px; padding:4px; margin:0 0 18px;
+  background:#fff; border:1px solid var(--trk-pink-line); border-radius:999px;
+}
+.view-switch button{
+  flex:1; min-height:40px; border:0; border-radius:999px; background:transparent;
+  color:var(--trk-muted); font:600 14px 'Inter',sans-serif; cursor:pointer;
+}
+.view-switch button[aria-selected="true"]{ background:var(--trk-pink); color:#fff; }
+
+#trackerSection{ color:var(--trk-ink); font-family:'Inter',sans-serif; }
+.trk{ display:flex; flex-direction:column; gap:12px; }
+.trk h2{ margin:0; font-family:'Fraunces',serif; font-size:20px; font-weight:600; }
+.trk ul{ list-style:none; margin:0; padding:0; }
+.trk button, .view-switch button{ font-family:'Inter',sans-serif; text-transform:none; letter-spacing:0; cursor:pointer; }
+.trk button:disabled{ cursor:default; opacity:0.55; }
+
+.trk-balance{
+  display:flex; align-items:center; gap:14px; padding:12px 16px;
+  background:#fff; border:2px solid var(--trk-gold); border-radius:18px;
+}
+.trk-balance-main{ flex:1; display:flex; flex-direction:column; }
+.trk-eyebrow{ font-size:12px; font-weight:600; letter-spacing:0.04em; text-transform:uppercase; color:var(--trk-muted); }
+.trk-balance-num{ font-family:'Fraunces',serif; font-size:32px; font-weight:600; line-height:1.15; }
+.trk-balance-today{ display:flex; flex-direction:column; align-items:flex-end; font-size:12px; color:var(--trk-muted); }
+.trk-balance-today b{ font-size:18px; color:var(--trk-gold-text); }
+.trk-alert{ margin:0; padding:10px 12px; border-radius:12px; background:var(--trk-gold-soft); border:1px solid var(--trk-gold); font-size:13px; color:var(--trk-gold-text); }
+
+.trk-pills{ display:flex; gap:6px; }
+.trk-pills button{
+  flex:1; min-height:44px; border-radius:12px; border:1px solid var(--trk-pink-line);
+  background:#fff; color:var(--trk-muted); font-size:13px; font-weight:600;
+}
+.trk-pills button[aria-selected="true"]{ background:var(--trk-pink); border-color:var(--trk-pink); color:#fff; }
+
+.trk-pages{
+  display:flex; gap:0; overflow-x:auto; scroll-snap-type:x mandatory;
+  scrollbar-width:none; overscroll-behavior-x:contain; -webkit-overflow-scrolling:touch;
+}
+.trk-pages::-webkit-scrollbar{ display:none; }
+.trk-page{
+  flex:0 0 100%; box-sizing:border-box; scroll-snap-align:start;
+  background:#fff; border:1px solid var(--trk-pink-line); border-radius:18px;
+  padding:12px 14px; display:flex; flex-direction:column; gap:6px; min-width:0;
+}
+.trk-dots{ display:flex; justify-content:center; gap:6px; }
+.trk-dots span{ width:6px; height:6px; border-radius:3px; background:#E3BFCA; transition:width .2s; }
+.trk-dots span.on{ width:18px; background:var(--trk-pink); }
+
+.trk-head{ display:flex; justify-content:space-between; align-items:center; gap:10px; min-height:36px; }
+.trk-sub{ font-size:12px; color:var(--trk-muted); }
+.trk-note{ margin:0; font-size:12px; line-height:1.5; color:var(--trk-muted); }
+.trk-empty{ padding:14px 4px; font-size:13px; color:var(--trk-muted); }
+.trk-error{ margin:0; min-height:0; font-size:12px; color:#A8402F; }
+.trk-error:empty{ display:none; }
+.trk-actions{ display:flex; justify-content:flex-end; gap:8px; margin-top:4px; }
+.trk-wide{ width:100%; }
+
+.trk-btn, .trk-btn-outline, .trk-btn-ghost, .trk-btn-gold{
+  min-height:36px; padding:0 14px; border-radius:999px; font-size:13px; font-weight:600;
+}
+.trk-btn{ border:0; background:var(--trk-pink); color:#fff; }
+.trk-btn-outline{ border:1px solid var(--trk-pink); background:#fff; color:var(--trk-pink-dark); }
+.trk-btn-ghost{ border:0; background:transparent; color:var(--trk-pink-dark); }
+.trk-btn-gold{ border:0; background:#F3E6C4; color:#5C430C; }
+
+.trk-daynav{ display:flex; align-items:center; justify-content:space-between; background:var(--trk-pink-soft); border-radius:12px; padding:2px; font-size:14px; font-weight:600; }
+.trk-daynav button{ width:44px; height:36px; border:0; background:transparent; color:var(--trk-pink-dark); font-size:20px; }
+
+.trk-habit{ display:flex; align-items:center; gap:12px; padding:4px; border-bottom:1px solid #F5DDE4; }
+.trk-habit:last-child{ border-bottom:0; }
+.trk-habit-icon{ width:36px; height:36px; flex:none; border-radius:10px; background:var(--trk-pink-soft); display:flex; align-items:center; justify-content:center; font-size:20px; }
+.trk-habit-text{ flex:1; min-width:0; display:flex; flex-direction:column; }
+.trk-habit-name{ font-size:15px; font-weight:600; }
+.trk-coins{ font-size:13px; font-weight:600; color:var(--trk-muted); white-space:nowrap; }
+.trk-coins.on{ color:var(--trk-gold-text); }
+.trk-tick{
+  width:44px; height:44px; flex:none; border-radius:12px; border:2px solid #D7B3BE; background:#fff;
+  display:flex; align-items:center; justify-content:center; padding:0; color:transparent;
+}
+.trk-tick.on{ background:var(--trk-pink); border-color:var(--trk-pink); color:#fff; }
+
+.trk-task{ display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid #F5DDE4; font-size:14px; }
+.trk-task:last-child{ border-bottom:0; }
+.trk-task-text{ flex:1; min-width:0; }
+.trk-task:not(.done) .trk-task-text{ color:var(--trk-muted); }
+.trk-box{ width:20px; height:20px; flex:none; border-radius:6px; border:2px solid #C9AEB6; box-sizing:border-box; display:flex; align-items:center; justify-content:center; }
+.trk-box.on{ background:var(--trk-pink); border-color:var(--trk-pink); }
+
+.trk-goal{ border:1px solid var(--trk-pink-line); border-radius:14px; padding:12px; display:flex; flex-direction:column; gap:8px; margin-bottom:8px; }
+.trk-goal.reached{ background:var(--trk-gold-soft); border-color:var(--trk-gold); }
+.trk-goal-top, .trk-goal-bottom{ display:flex; justify-content:space-between; align-items:center; gap:10px; }
+.trk-goal-name{ font-size:15px; font-weight:600; }
+.trk-goal-reward{ font-size:13px; font-weight:700; color:var(--trk-gold-text); white-space:nowrap; }
+.trk-goal-btns{ display:flex; gap:4px; }
+.trk-goal-form{ display:flex; flex-direction:column; gap:6px; padding:12px; border-radius:14px; background:var(--trk-pink-soft); margin-bottom:8px; }
+.trk-goal-form label{ font-size:12px; font-weight:600; color:var(--trk-muted); }
+.trk-goal-form input, .trk-goal-form select{ min-height:40px; padding:0 10px; border:1px solid var(--trk-pink-line); border-radius:10px; font:14px 'Inter',sans-serif; background:#fff; }
+
+.trk-ledger-row{ display:flex; align-items:center; gap:10px; padding:7px 0; border-bottom:1px solid #F5DDE4; font-size:14px; }
+.trk-ledger-when{ width:52px; flex:none; font-size:12px; color:var(--trk-muted); }
+.trk-ledger-reason{ flex:1; min-width:0; }
+.trk-ledger-amt{ font-weight:700; color:var(--trk-gold-text); }
+.trk-ledger-amt.minus{ color:#A8402F; }
+
+.trk-edit-row{ display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:8px 0; border-bottom:1px solid #F5DDE4; }
+.trk-edit-row.hidden-habit{ opacity:0.5; }
+.trk-edit-row input, .trk-edit-row select{ min-height:38px; border:1px solid var(--trk-pink-line); border-radius:10px; padding:0 8px; font:14px 'Inter',sans-serif; background:#fff; }
+.trk-edit-icon{ width:48px; text-align:center; font-size:18px !important; }
+.trk-edit-name{ flex:1; min-width:110px; }
+.trk-edit-row select{ flex:1 1 130px; min-width:0; }
+.trk-edit-actions{ display:flex; gap:4px; margin-left:auto; }
+.trk-edit-actions button{ min-width:38px; min-height:38px; border:1px solid var(--trk-pink-line); border-radius:10px; background:#fff; color:var(--trk-pink-dark); font-size:13px; font-weight:600; }
+
+/* Laptop: all four sections at once, two by two, no swiping */
+@media (min-width: 760px){
+  .trk-pills, .trk-dots{ display:none; }
+  .trk-pages{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; overflow:visible; }
+  .trk-page{ max-height:560px; overflow-y:auto; }
+}
+/* Phone: each page scrolls on its own if it's long */
+@media (max-width: 759px){
+  .trk-page{ max-height:calc(100vh - 300px); min-height:320px; overflow-y:auto; }
+}
+
+/* Repeating to-dos in the timetable's to-do list */
+.repeat-flag{ font-size:13px; }
+.repeat-panel{
+  flex-basis:100%; margin-top:8px; padding:12px; border-radius:10px;
+  background:var(--trk-pink-soft); border:1px solid var(--trk-pink-line);
+  display:flex; flex-direction:column; gap:10px; font-size:13px;
+}
+.repeat-panel label{ display:flex; align-items:center; gap:8px; font-weight:600; }
+.repeat-panel select, .repeat-panel input[type="date"]{ min-height:36px; }
+.rp-row{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.rp-days{ display:flex; gap:4px; flex-wrap:wrap; }
+.check-item .rp-day{ width:34px; height:34px; border-radius:50%; border:1px solid var(--trk-pink-line); background:#fff; color:var(--trk-ink); font-size:13px; font-weight:600; padding:0; }
+.check-item .rp-day.on{ background:var(--trk-pink); border-color:var(--trk-pink); color:#fff; }
+.rp-cal{ background:#fff; border-radius:10px; padding:8px; max-width:320px; }
+.rp-cal-head{ display:flex; align-items:center; justify-content:space-between; font-weight:600; }
+.check-item .rp-cal-head button{ width:38px; height:34px; font-size:18px; color:var(--trk-pink-dark); }
+.rp-cal-grid{ display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:2px; text-align:center; }
+.rp-cal-dow{ font-size:11px; color:var(--trk-muted); padding:4px 0; }
+.check-item .rp-cal-day{ height:36px; padding:0; border-radius:8px; font-size:13px; color:var(--trk-ink); background:transparent; }
+.check-item .rp-cal-day.on{ background:var(--trk-pink); color:#fff; }
+.check-item .rp-cal-day.from{ outline:1px dashed var(--trk-gold); color:var(--trk-muted); }
+.rp-hint{ margin:6px 0 0; font-size:12px; color:var(--trk-muted); }
+.rp-error{ margin:0; color:#A8402F; font-size:12px; }
+.rp-error:empty{ display:none; }
+.rp-actions{ display:flex; flex-wrap:wrap; justify-content:flex-end; gap:6px; }
+.check-item .rp-actions button{ font-size:12px; padding:6px 10px; }
+.check-item .rp-actions button.stamp{ color:#fff; background:var(--stamp); }
+.rp-ask{ flex-direction:row; flex-wrap:wrap; align-items:center; justify-content:space-between; }
+.repeat-manage-list{ list-style:none; margin:0; padding:0; }
+.repeat-manage-item{ display:flex; justify-content:space-between; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--line); font-size:13px; }
+
+
+/* TRACKER: goals with steps, the Summary page and goal tags on to-dos */
+.trk-counts{ display:flex; gap:8px; }
+.trk-counts span{ flex:1; background:#fff; border:1px solid var(--trk-pink-line); border-radius:12px; padding:8px 10px; font-size:12px; color:var(--trk-muted); }
+.trk-counts span.gold{ background:var(--trk-gold-soft); border-color:var(--trk-gold); }
+.trk-counts b{ display:block; font-size:18px; color:var(--trk-ink); }
+.trk-goal.ready{ border:2px solid var(--trk-gold); }
+.trk-late{ color:#A8402F; }
+.trk-progress{ display:flex; align-items:center; gap:10px; }
+.trk-progress b{ width:42px; text-align:right; font-size:14px; }
+.trk-bar{ flex:1; height:10px; background:#F6E4EA; border-radius:5px; overflow:hidden; min-width:40px; }
+.trk-bar span{ display:block; height:100%; background:var(--trk-pink); border-radius:5px; }
+.trk-steps{ display:flex; flex-direction:column; gap:4px; border-top:1px solid #F5DDE4; padding-top:8px !important; }
+.trk-step{ display:flex; align-items:center; gap:8px; font-size:13px; min-height:36px; }
+.trk-step-box{ width:28px; height:28px; flex:none; border-radius:8px; border:2px solid #C9AEB6; background:#fff; color:transparent; display:flex; align-items:center; justify-content:center; padding:0; }
+.trk-step-box.on{ background:var(--trk-pink); border-color:var(--trk-pink); color:#fff; }
+.trk-step-text{ flex:1; min-width:0; }
+.trk-step.done .trk-step-text{ text-decoration:line-through; color:var(--trk-muted); }
+.trk-step-tag{ font-size:11px; color:var(--trk-muted); background:#F6E4EA; border-radius:999px; padding:2px 8px; white-space:nowrap; }
+.trk .trk-x{ width:32px; height:32px; border:0; background:transparent; color:var(--trk-muted); font-size:18px; padding:0; }
+.trk-ready{ margin:0; font-size:12px; color:var(--trk-gold-text); }
+.trk-goal-btns{ display:flex; flex-wrap:wrap; justify-content:flex-end; gap:4px; }
+.trk-step-form{ display:flex; flex-direction:column; gap:6px; padding:10px; border-radius:12px; background:var(--trk-pink-soft); }
+.trk-step-form label, .trk-form-row label{ font-size:12px; font-weight:600; color:var(--trk-muted); }
+.trk-step-form input, .trk-form-row input, .trk-form-row select{ min-height:40px; padding:0 10px; border:1px solid var(--trk-pink-line); border-radius:10px; font:14px 'Inter',sans-serif; background:#fff; width:100%; box-sizing:border-box; }
+.trk-form-row{ display:flex; gap:8px; }
+.trk-form-row > div{ flex:1; display:flex; flex-direction:column; gap:4px; min-width:0; }
+
+.trk-toggle{ display:flex; background:#fff; border:1px solid var(--trk-pink-line); border-radius:999px; padding:3px; }
+.trk-toggle button{ min-height:32px; padding:0 14px; border:0; border-radius:999px; background:transparent; color:var(--trk-muted); font-size:13px; font-weight:600; }
+.trk-toggle button[aria-pressed="true"]{ background:var(--trk-pink); color:#fff; }
+.trk-tiles{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; }
+.trk-tile{ border:1px solid var(--trk-pink-line); border-radius:14px; padding:10px 12px; display:flex; flex-direction:column; gap:2px; }
+.trk-tile b{ font-family:'Fraunces',serif; font-size:26px; font-weight:600; }
+.trk-card{ border:1px solid var(--trk-pink-line); border-radius:14px; padding:12px; display:flex; flex-direction:column; gap:8px; }
+.trk-card h3{ margin:0; font-size:15px; font-weight:700; }
+.trk-sum-goal{ display:flex; align-items:center; gap:8px; font-size:13px; }
+.trk-sum-goal > span{ flex:1; min-width:0; }
+.trk-sum-goal .trk-bar{ flex:0 0 64px; height:8px; }
+.trk-sum-goal b{ width:38px; text-align:right; }
+.trk-sum-goal em{ width:84px; text-align:right; font-style:normal; font-size:12px; color:var(--trk-muted); }
+.trk-sum-goal em.trk-late{ color:#A8402F; font-weight:600; }
+.trk-bars{ display:flex; align-items:flex-end; height:120px; border-bottom:1px solid #E3CCD3; padding-top:18px; }
+.trk-bar-col{ flex:1; height:100%; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; position:relative; }
+.trk-bar-fill{ width:22px; max-width:70%; background:var(--trk-pink); border-radius:4px 4px 0 0; min-height:0; }
+.trk-bars.month .trk-bar-fill{ width:auto; align-self:stretch; margin:0 1px; max-width:none; border-radius:2px 2px 0 0; }
+.trk-bar-fill.today{ background:#E8A9BD; }
+.trk-bar-val{ position:absolute; top:-16px; font-size:11px; font-weight:600; }
+.trk-bar-labels{ display:flex; }
+.trk-bar-labels span{ flex:1; text-align:center; font-size:11px; color:var(--trk-muted); }
+.trk-grid-row{ display:flex; align-items:center; gap:8px; font-size:13px; }
+.trk-grid-icon{ width:22px; text-align:center; font-size:16px; }
+.trk-grid-name{ width:62px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.trk-grid-row > b{ margin-left:auto; font-size:12px; min-width:34px; text-align:right; }
+.trk-cells{ display:flex; gap:4px; }
+.trk-grid-head .trk-cells span{ width:22px; text-align:center; font-size:11px; color:var(--trk-muted); }
+.trk-cell{ display:inline-block; width:22px; height:22px; border-radius:6px; box-sizing:border-box; }
+.trk-cell.on{ background:var(--trk-pink); }
+.trk-cell.off{ background:#F6DCE4; }
+.trk-cell.frozen{ background:repeating-linear-gradient(135deg, #F3E6C4, #F3E6C4 3px, #fff 3px, #fff 6px); border:1px solid var(--trk-gold); }
+.trk-cell.future{ background:#fff; border:1px dashed #D7B3BE; }
+.trk-legend{ display:flex; flex-wrap:wrap; gap:12px; font-size:12px; color:var(--trk-muted); }
+.trk-legend span{ display:flex; align-items:center; gap:6px; }
+.trk-legend .trk-cell{ width:12px; height:12px; border-radius:3px; }
+.trk-line{ display:flex; justify-content:space-between; gap:8px; font-size:14px; }
+.trk-pill-gold{ font-size:12px; font-weight:600; color:var(--trk-gold-text); background:var(--trk-gold-soft); border-radius:999px; padding:3px 10px; }
+.trk-fit{ border:2px dashed var(--trk-gold); }
+.trk-fit-row{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); text-align:center; }
+.trk-fit-row div{ display:flex; flex-direction:column; }
+.trk-fit-row b{ font-size:18px; }
+.trk-fit-row b.dim{ color:#9C8A90; }
+.trk-fit-row span{ font-size:12px; color:var(--trk-muted); }
+.trk-pills button{ font-size:12px; padding:0 2px; }
+@media (min-width: 760px){
+  .trk-page-wide{ grid-column:1 / -1; max-height:none; }
+}
+.goal-flag{ font-size:11px; color:var(--trk-pink-dark); background:var(--trk-pink-soft); border:1px solid var(--trk-pink-line); border-radius:999px; padding:2px 8px; white-space:nowrap; }
+.check-item .goal-link-btn{ color:var(--trk-gold-text); }
+
+/* ============================================================
+   THEME: Kindling Soul pink and gold for the whole timetable.
+   This block only changes colours and button lettering; delete
+   it to go back to the original look.
+   ============================================================ */
+:root{
+  --paper:#FFF5F7;
+  --paper-2:#FFFFFF;
+  --ink:#2B1E22;
+  --line:#EBC9D3;
+  --accent:#8A6410;
+  --accent-soft:#FFF8E6;
+  --stamp:#C8436F;
+  --stamp-soft:#FCEBF0;
+  --muted:#6E5A60;
+}
+.sheet{ border-radius:18px; }
+button{ font-family:'Inter',sans-serif; text-transform:none; letter-spacing:0; font-weight:600; border-radius:10px; }
+.check-item button{ border-radius:8px; }
+.week-day-header.is-today .week-day-name,
+.week-day-header.is-today .week-day-weather{ color:#FFF8E6; }
+.week-day-col.is-locked{
+  background-image:
+    repeating-linear-gradient(135deg, rgba(200,67,111,0.08), rgba(200,67,111,0.08) 6px, transparent 6px, transparent 12px),
+    repeating-linear-gradient(to bottom, var(--line) 0, var(--line) 1px, transparent 1px, transparent 28px);
+}
+.grid-line.hour-line{ border-top-color:#D7B3BE; }
+.week-day-col.is-locked:hover{ background-color:rgba(200,67,111,0.1); }
+
+/* TRACKER: Chinese calendar (js/sg-calendar.js) */
+.week-day-header .week-day-lunar{ display:block; font-size:10px; font-weight:500; color:var(--muted); line-height:1.3; }
+.week-day-header .week-day-lunar.is-new-full{ color:var(--accent); font-weight:700; }
+.week-day-header .week-day-lunar.is-festival{ color:var(--stamp); font-weight:700; }
+.week-day-header.is-today .week-day-lunar{ color:#FFF8E6; }
+.lunar-flag{ font-weight:600; color:var(--accent); }
+.lunar-festival{ font-weight:700; color:var(--stamp); }
 </style>
 </head>
 <body>
@@ -1623,6 +1911,9 @@ button:hover{ opacity:0.85; }
             <button type="button" class="settings-menu-row" id="openLocationMenuBtn">
               <span>Location</span><span class="chevron">&#8250;</span>
             </button>
+            <button type="button" class="settings-menu-row" id="openRepeatMenuBtn">
+              <span>Repeating to-dos</span><span class="chevron">&#8250;</span>
+            </button>
             <hr class="settings-divider">
             <h3>Delete past entries</h3>
             <p class="settings-hint">Permanently deletes saved plans (timetable + to-do list) for every day in the range below. This can't be undone.</p>
@@ -1641,6 +1932,14 @@ button:hover{ opacity:0.85; }
               <button class="secondary" id="deleteRangeCancelBtn" style="display:none;">Cancel</button>
               <button class="stamp" id="deleteRangeBtn" disabled>Delete entries in range</button>
             </div>
+          </div>
+
+          <!-- TRACKER: REPEATING TO-DOS -->
+          <div class="settings-view" id="settingsRepeatView" style="display:none;">
+            <button type="button" class="settings-back" id="backFromRepeatBtn">&#8249; Settings</button>
+            <h3>Repeating to-dos</h3>
+            <p class="settings-hint">Stopping a repeat keeps the copies already saved on past days, and their coins.</p>
+            <ul class="repeat-manage-list" id="repeatManageList"></ul>
           </div>
 
           <!-- LOCATION -->
@@ -1701,6 +2000,12 @@ button:hover{ opacity:0.85; }
       </div>
     </div>
   </header>
+
+  <!-- TRACKER: Timetable | Tracker switch (added for the habit tracker) -->
+  <div class="view-switch" id="viewSwitch" role="tablist" aria-label="Views">
+    <button type="button" role="tab" data-view="timetable" aria-selected="true">Timetable</button>
+    <button type="button" role="tab" data-view="tracker" aria-selected="false">Tracker</button>
+  </div>
 
   <div id="dayViewSection">
   <div class="top-grid">
@@ -1888,6 +2193,9 @@ button:hover{ opacity:0.85; }
   </div>
   </div>
 
+  <!-- TRACKER: filled in by js/tracker.js -->
+  <div id="trackerSection" style="display:none;"></div>
+
   <!-- ================= WEEK VIEW ================= -->
   <div id="weekViewSection" style="display:none;">
     <div class="week-view-header">
@@ -1990,6 +2298,10 @@ personal use) so your data follows you across every device.
        match /planners/{uid}/data/{docId} {
          allow read, write: if request.auth != null && request.auth.uid == uid;
        }
+       // Habit tracker and doll house game data
+       match /users/{uid}/{document=**} {
+         allow read, write: if request.auth != null && request.auth.uid == uid;
+       }
      }
    }
 
@@ -2081,6 +2393,7 @@ document.getElementById('signInBtn').addEventListener('click', async () => {
 });
 document.getElementById('signOutBtn').addEventListener('click', () => {
   stopAllLiveListeners();
+  if (window.Tracker) Tracker.stop(); // TRACKER
   auth.signOut();
 });
 
@@ -2897,16 +3210,19 @@ function renderChecklist() {
       li.innerHTML = `
         <span class="check-drag-handle" title="Drag to reorder">&#10495;</span>
         <input type="checkbox" ${item.done ? 'checked' : ''} data-idx="${idx}">
+        ${item.repeatId ? '<span class="repeat-flag" title="Repeating to-do">&#128257;</span>' : ''}
         <span class="check-text">${item.text}</span>
         <div class="check-actions">
           <button class="edit-btn" data-idx="${idx}">Edit</button>
           <button class="resched-btn" data-idx="${idx}">Reschedule</button>
+          <button class="goal-link-btn" data-idx="${idx}">${item.goalLink ? 'Goal &#10003;' : 'Goal'}</button>
           <button class="remove-btn" data-idx="${idx}">Remove</button>
         </div>
         <div class="resched-inline" id="resched-inline-${idx}" style="display:none;">
           <input type="date" id="resched-date-${idx}">
           <button class="stamp resched-confirm" data-idx="${idx}">Confirm</button>
           <button class="secondary resched-cancel" data-idx="${idx}">Cancel</button>
+          <button class="secondary repeat-open" data-idx="${idx}">${item.repeatId ? 'Repeat settings' : 'Repeat&hellip;'}</button>
         </div>
       `;
     }
@@ -2916,6 +3232,8 @@ function renderChecklist() {
     const input = document.getElementById(`check-edit-${editingCheckIdx}`);
     if (input) { input.focus(); input.select(); }
   }
+  if (window.TaskRepeats) TaskRepeats.afterRender(); // TRACKER: re-opens a Repeat panel after redraw
+  if (window.Tracker) Tracker.afterChecklistRender(); // TRACKER: goal tags and the "link to goal" panel
 }
 
 async function pushChecklistItemToDay(targetDateStr, text) {
@@ -2969,9 +3287,15 @@ checkList.addEventListener('click', (e) => {
   const idx = Number(e.target.dataset.idx);
   if (e.target.matches('input[type="checkbox"]')) {
     checklist[idx].done = e.target.checked;
+    // TRACKER: give the to-do a lasting id, then pay (or take back) its 5 coins
+    if (!checklist[idx].id) checklist[idx].id = 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    if (window.Tracker) Tracker.onTaskToggle(currentDateStr(), checklist[idx]);
     renderChecklist();
     scheduleAutoSave();
   } else if (e.target.classList.contains('remove-btn')) {
+    // TRACKER: a repeating to-do asks "just this day or stop repeating"
+    if (checklist[idx].repeatId && window.TaskRepeats) { TaskRepeats.askRemove(idx); return; }
+    if (window.Tracker) Tracker.onTaskRemoved(currentDateStr(), checklist[idx]);
     if (editingCheckIdx === idx) editingCheckIdx = null;
     checklist.splice(idx, 1);
     renderChecklist();
@@ -3077,7 +3401,7 @@ wireToggle('recurringToggle', 'recurringBody');
 const settingsBtn = document.getElementById('settingsBtn');
 const settingsPanel = document.getElementById('settingsPanel');
 
-const SETTINGS_VIEW_IDS = ['settingsMainView', 'settingsLocationView', 'settingsCategoryMenuView', 'settingsCategoryColoursView', 'settingsCategoryFormView'];
+const SETTINGS_VIEW_IDS = ['settingsMainView', 'settingsLocationView', 'settingsCategoryMenuView', 'settingsCategoryColoursView', 'settingsCategoryFormView', 'settingsRepeatView'];
 function showSettingsView(viewId) {
   SETTINGS_VIEW_IDS.forEach(id => {
     document.getElementById(id).style.display = (id === viewId) ? 'block' : 'none';
@@ -3698,6 +4022,7 @@ async function loadDay() {
       const data = JSON.parse(result.value);
       events = data.events || [];
       checklist = data.checklist || [];
+      if (window.TaskRepeats) TaskRepeats.apply(currentDateStr(), checklist); // TRACKER: repeating to-dos
       currentDayIsSaved = true;
       renderEvents();
       renderChecklist();
@@ -3708,6 +4033,7 @@ async function loadDay() {
       clearForm();
       currentDayIsSaved = false;
       applyRecurringDefaults(weekday, currentDateStr());
+      if (window.TaskRepeats && TaskRepeats.apply(currentDateStr(), checklist)) renderChecklist(); // TRACKER
       renderEvents();
       statusMsg.textContent = 'No saved plan yet — showing your recurring defaults for ' + weekday + '.';
     }
@@ -4426,6 +4752,7 @@ async function init() {
   await loadRecurringRules();
   await loadBlockedRanges();
   await loadLocation();
+  if (window.TaskRepeats) await TaskRepeats.load(); // TRACKER: repeating to-dos
   await refreshSavedDays();
   await loadDay();
 }
@@ -4437,6 +4764,9 @@ async function startApp() {
   stopAllLiveListeners();
   await init();
   attachLiveListeners();
+  if (window.TaskRepeats) TaskRepeats.startLive(); // TRACKER
+  if (window.Tracker) Tracker.start();            // TRACKER
+  document.getElementById('weekViewBtn').click();  // Open on the week view; tap a day to see it in full
 }
 
 function attachLiveListeners() {
@@ -4495,6 +4825,7 @@ function attachCurrentDayListener() {
     if (!data) return;
     events = data.events || [];
     checklist = data.checklist || [];
+    if (window.TaskRepeats) TaskRepeats.apply(currentDateStr(), checklist); // TRACKER
     renderEvents();
     renderChecklist();
     statusMsg.textContent = 'Updated from another device.';
@@ -4502,6 +4833,11 @@ function attachCurrentDayListener() {
   liveUnsubscribers.push(() => { if (currentDayUnsub) currentDayUnsub(); });
 }
 </script>
+
+<!-- TRACKER: habit tracker and repeating to-dos (must load after the script above) -->
+<script src="js/sg-calendar.js"></script>
+<script src="js/task-repeats.js"></script>
+<script src="js/tracker.js"></script>
 
 </body>
 </html>
