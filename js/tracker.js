@@ -603,17 +603,19 @@
           <button type="button" role="tab" data-act="page" data-page="0">Habits</button>
           <button type="button" role="tab" data-act="page" data-page="1">Tasks</button>
           <button type="button" role="tab" data-act="page" data-page="2">Goals</button>
-          <button type="button" role="tab" data-act="page" data-page="3">Ledger</button>
+          <button type="button" role="tab" data-act="page" data-page="3">Fitness</button>
           <button type="button" role="tab" data-act="page" data-page="4">Summary</button>
+          <button type="button" role="tab" data-act="page" data-page="5">Ledger</button>
         </div>
         <div class="trk-pages" id="trkPages">
           <section class="trk-page" aria-label="Habits" id="trkHabitsPage"></section>
           <section class="trk-page" aria-label="Tasks" id="trkTasksPage"></section>
           <section class="trk-page" aria-label="Goals" id="trkGoalsPage"></section>
-          <section class="trk-page" aria-label="Coin ledger" id="trkLedgerPage"></section>
+          <section class="trk-page trk-page-wide" aria-label="Fitness" id="trkFitnessPage"></section>
           <section class="trk-page trk-page-wide" aria-label="Summary" id="trkSummaryPage"></section>
+          <section class="trk-page" aria-label="Coin ledger" id="trkLedgerPage"></section>
         </div>
-        <div class="trk-dots" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+        <div class="trk-dots" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
       </div>`;
     root.addEventListener('click', onClick);
     root.addEventListener('input', onInput);
@@ -629,7 +631,7 @@
     renderAll();
   }
 
-  function renderAll() { renderBalance(); renderAlert(); renderHabits(); renderTasks(); renderGoals(); renderLedger(); renderSummary(); }
+  function renderAll() { renderBalance(); renderAlert(); renderHabits(); renderTasks(); renderGoals(); renderLedger(); renderSummary(); renderFitness(); }
 
   function renderAlert() {
     const el = $('trkAlert'); if (!el) return;
@@ -972,7 +974,34 @@
         ${nudge ? `<div class="trk-line"><span>💤 Needs a nudge: ${esc(nudge.h.name)}</span><b>${nudge.n} ${nudge.n === 1 ? 'day' : 'days'} this ${unit}</b></div>` : ''}</section>
       <section class="trk-card trk-fit"><div class="trk-head"><h3>Fitness</h3><span class="trk-pill-gold">Garmin, January</span></div>
         <div class="trk-fit-row"><div><b>${moveDays} of ${elapsed}</b><span>days you exercised</span></div><div><b class="dim">-- min</b><span>active</span></div><div><b class="dim">-- h</b><span>sleep a night</span></div></div>
-        <p class="trk-note">"Days you exercised" counts the days you ticked Move. Steps, sleep, heart rate and weight arrive with your watch in January.</p></section>`;
+        <p class="trk-note">"Days you exercised" counts the days you ticked Move. Steps, sleep, heart rate and weight arrive with your watch in January.</p>
+        <button type="button" class="trk-btn-ghost" data-act="page" data-page="3">Open the Fitness page</button></section>`;
+  }
+
+  // ---------- Fitness page ----------
+  // Garmin fills this in from January. Until then only "days you exercised" is real
+  // (from the Move habit); the rest shows what will appear. No extra Firestore reads.
+  function renderFitness() {
+    const el = $('trkFitnessPage'); if (!el) return;
+    const today = todayStr();
+    const range = periodRange('week', 0);
+    const days = datesIn(range.start, range.end).filter(d => d <= today);
+    const moveDays = days.filter(d => isDone('move', d)).length;
+    const last30 = datesIn(addDays(today, -29), today).filter(d => isDone('move', d)).length;
+    const wait = (title, sub, what) => `<section class="trk-card trk-fit-card"><div class="trk-head"><h3>${title}</h3><span class="trk-sub">${sub}</span></div>
+        <div class="trk-fit-empty"><b>--</b><span>${what}</span></div></section>`;
+    el.innerHTML = `
+      <div class="trk-head"><h2>Fitness</h2><span class="trk-pill-gold">Garmin · January</span></div>
+      <p class="trk-note">Your watch links up in January, then these fill in by themselves every hour. The game only sees your habit ticks, never these details.</p>
+      <div class="trk-fit-grid">
+        <section class="trk-card"><div class="trk-head"><h3>Days you exercised</h3><span class="trk-sub">from your Move ticks</span></div>
+          <div class="trk-fit-row"><div><b>${moveDays} of ${days.length}</b><span>this week</span></div><div><b>${last30}</b><span>last 30 days</span></div><div><b>${shownStreak('move', today)}</b><span>day streak</span></div></div></section>
+        ${wait('Top 5 exercises', 'last 30 days', 'Running, yoga, strength and so on, with how often and how far')}
+        ${wait('Steps', 'a day on average', 'Daily steps against your goal, Monday to Sunday')}
+        ${wait('Sleep', 'a night on average', 'Hours slept each night this week')}
+        ${wait('Resting heart rate', 'weekly average', 'Trend over the last 8 weeks')}
+        ${wait('Weight', 'weekly average', 'Trend over the last 8 weeks, from a Garmin scale or Garmin Connect')}
+      </div>`;
   }
 
   function renderLedger() {
@@ -1042,9 +1071,45 @@
 
   // ---------- Timetable | Tracker switch ----------
   let lastTimetableView = 'day';
+  let inTracker = false;
+  // The pink date stamp normally shows the timetable day you have open.
+  // On the Tracker it shows today instead, and the timetable-only lines are hidden.
+  function stampToday() {
+    const [y, m, d] = todayStr().split('-');
+    const tab = $('dateTab'); if (tab) tab.textContent = `${d}/${m}/${y}`;
+  }
+  if (typeof updateDateDisplay === 'function') {
+    const origUpdateDateDisplay = updateDateDisplay;
+    updateDateDisplay = function () {
+      const r = origUpdateDateDisplay.apply(this, arguments);
+      if (inTracker) stampToday();
+      return r;
+    };
+  }
+  // If the app was left open overnight, move the timetable on to the new day
+  // when you come back to it (only if it was still showing the old "today").
+  let openedOn = todayStr();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    const t = todayStr();
+    if (t === openedOn) return;
+    const was = openedOn; openedOn = t;
+    const cal = $('calendarDate');
+    if (cal && cal.value === was) {
+      const btn = $('miniCalToday'); if (btn) btn.click();
+      if (typeof weekViewAnchorDate !== 'undefined' && typeof renderWeekView === 'function') {
+        weekViewAnchorDate = new Date(t + 'T00:00:00');
+        if (!inTracker && $('weekViewSection').style.display !== 'none') renderWeekView();
+      }
+    }
+    if (inTracker) { viewDate = t; stampToday(); renderAll(); }
+  });
   function showView(which) {
     const day = $('dayViewSection'), week = $('weekViewSection'), trk = $('trackerSection');
     document.querySelectorAll('#viewSwitch button').forEach(b => b.setAttribute('aria-selected', b.dataset.view === which ? 'true' : 'false'));
+    inTracker = which === 'tracker';
+    $('sheetRoot').classList.toggle('in-tracker', inTracker);
+    if (inTracker) stampToday(); else if (typeof updateDateDisplay === 'function') updateDateDisplay();
     if (which === 'tracker') {
       lastTimetableView = week.style.display !== 'none' ? 'week' : 'day';
       day.style.display = 'none'; week.style.display = 'none';

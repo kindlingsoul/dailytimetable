@@ -1716,16 +1716,46 @@ button:hover{ opacity:0.85; }
 .trk-edit-actions{ display:flex; gap:4px; margin-left:auto; }
 .trk-edit-actions button{ min-width:38px; min-height:38px; border:1px solid var(--trk-pink-line); border-radius:10px; background:#fff; color:var(--trk-pink-dark); font-size:13px; font-weight:600; }
 
-/* Laptop: all four sections at once, two by two, no swiping */
+/* Laptop: same tab buttons as the phone, one page at a time (click a tab or swipe the trackpad) */
 @media (min-width: 760px){
-  .trk-pills, .trk-dots{ display:none; }
-  .trk-pages{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; overflow:visible; }
-  .trk-page{ max-height:560px; overflow-y:auto; }
+  .trk-pills button{ font-size:14px; }
+  .trk-pages{ align-items:flex-start; }
+  .trk-page{ max-height:none; min-height:420px; overflow-y:visible; }
 }
 /* Phone: each page scrolls on its own if it's long */
 @media (max-width: 759px){
   .trk-page{ max-height:calc(100vh - 300px); min-height:320px; overflow-y:auto; }
 }
+
+/* Fitness page */
+.trk-fit-grid{ display:grid; grid-template-columns:minmax(0, 1fr); gap:10px; }
+.trk-fit-empty{ display:flex; flex-direction:column; gap:2px; padding:6px 0; }
+.trk-fit-empty b{ font-family:'Fraunces',serif; font-size:24px; color:#9C8A90; }
+.trk-fit-empty span{ font-size:12px; color:var(--trk-muted); }
+
+/* Laptop: the whole app uses more of the screen width */
+@media (min-width: 1000px){
+  .sheet{ max-width:1240px; }
+  #trkHabitsPage .trk-list{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); column-gap:28px; }
+  #trkGoalsPage .trk-list{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; align-items:start; }
+  #trkGoalsPage .trk-goal{ margin-bottom:0; }
+  #trkSummaryPage{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; align-content:start; }
+  #trkSummaryPage > .trk-head, #trkSummaryPage > .trk-daynav, #trkSummaryPage > .trk-tiles{ grid-column:1 / -1; }
+  #trkSummaryPage .trk-tiles{ grid-template-columns:repeat(4, minmax(0, 1fr)); }
+  .trk-fit-grid{ grid-template-columns:repeat(3, minmax(0, 1fr)); }
+}
+
+/* Small calendar: tiny Chinese date under each day, public holidays in pink-red */
+.mini-cal-day{ display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1.1; }
+.mini-cal-lunar{ font-size:8px; color:var(--muted); letter-spacing:0; white-space:nowrap; overflow:hidden; max-width:100%; }
+.mini-cal-lunar.is-festival{ color:var(--accent); font-weight:600; }
+.mini-cal-day.is-holiday{ color:var(--stamp); font-weight:700; }
+.mini-cal-day.selected .mini-cal-lunar, .mini-cal-day.selected.is-holiday{ color:#fff; }
+.mini-cal-legend-hol{ color:var(--stamp); font-weight:700; }
+.mini-cal-day.has-data::after{ bottom:auto; top:3px; left:auto; right:3px; transform:none; }
+
+/* On the Tracker, hide the timetable-only lines under the title */
+.in-tracker header .subtitle, .in-tracker #dayWeatherHoliday{ display:none !important; }
 
 /* Repeating to-dos in the timetable's to-do list */
 .repeat-flag{ font-size:13px; }
@@ -1831,9 +1861,6 @@ button:hover{ opacity:0.85; }
 .trk-fit-row b.dim{ color:#9C8A90; }
 .trk-fit-row span{ font-size:12px; color:var(--trk-muted); }
 .trk-pills button{ font-size:12px; padding:0 2px; }
-@media (min-width: 760px){
-  .trk-page-wide{ grid-column:1 / -1; max-height:none; }
-}
 .goal-flag{ font-size:11px; color:var(--trk-pink-dark); background:var(--trk-pink-soft); border:1px solid var(--trk-pink-line); border-radius:999px; padding:2px 8px; white-space:nowrap; }
 .check-item .goal-link-btn{ color:var(--trk-gold-text); }
 
@@ -2050,7 +2077,7 @@ button{ font-family:'Inter',sans-serif; text-transform:none; letter-spacing:0; f
           </div>
           <div class="mini-cal-grid" id="miniCalGrid"></div>
           <div class="mini-cal-footer">
-            <p class="mini-cal-hint">Dot = a saved plan that day. Click any day to open it.</p>
+            <p class="mini-cal-hint">Dot = a saved plan that day. <span class="mini-cal-legend-hol">Pink-red date</span> = public holiday. Click any day to open it.</p>
             <button type="button" id="miniCalToday" class="mini-cal-today">Today</button>
           </div>
         </div>

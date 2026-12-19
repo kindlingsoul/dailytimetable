@@ -212,5 +212,40 @@
     };
   }
 
+  // Small calendar (day view): a tiny lunar day under each date, public holidays in pink-red.
+  if (typeof renderMiniCalendar === 'function') {
+    const origMini = renderMiniCalendar;
+    const asked = {};
+    renderMiniCalendar = function () {
+      const result = origMini.apply(this, arguments);
+      const cells = document.querySelectorAll('#miniCalGrid .mini-cal-day');
+      if (!cells.length) return result;
+      const year = cells[0].dataset.date.slice(0, 4);
+      const hols = (typeof holidaysByYear !== 'undefined' && holidaysByYear[year]) || null;
+      if (!hols && typeof fetchHolidaysForYear === 'function' && !asked[year]) {
+        asked[year] = true;
+        fetchHolidaysForYear(year).then(() => renderMiniCalendar()).catch(() => {});
+      }
+      cells.forEach(cell => {
+        const d = cell.dataset.date;
+        const tips = [];
+        const hol = hols && hols[d];
+        if (hol) { cell.classList.add('is-holiday'); tips.push(hol); }
+        const l = lunar(d);
+        if (l) {
+          const span = document.createElement('span');
+          span.className = 'mini-cal-lunar' + (l.festival ? ' is-festival' : '');
+          span.textContent = l.dayNum === 1 ? l.month : l.day;
+          span.setAttribute('aria-hidden', 'true');
+          cell.appendChild(span);
+          tips.unshift(`农历${l.month}${l.day}`);
+          if (l.festival) tips.push(l.festival);
+        }
+        if (tips.length) cell.title = tips.join(' · ');
+      });
+      return result;
+    };
+  }
+
   window.SgCalendar = { lunar, SG_HOLIDAYS, _test: { qingming, dongzhi, monthStartOnOrBefore } };
 })();
