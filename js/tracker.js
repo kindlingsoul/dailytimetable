@@ -65,6 +65,14 @@
     creative: ['bake', 'music', 'guitar', 'piano', 'sing', 'draw', 'paint', 'craft', 'sew', 'knit', 'photo', 'art', 'design', 'journal'],
     rest: ['sleep', 'nap', 'meditat', 'rest', 'relax', 'bed', 'breath', 'bath', 'mindful', 'unwind']
   };
+  const ICON_CHOICES = {
+    fitness: ['🏃‍♀️', '🚶‍♀️', '🏋️', '🚴', '🧘‍♀️', '🏊', '💪', '⚽', '🤸', '🥾'],
+    home: ['🪴', '🍳', '🧹', '🧺', '🌱', '🏠', '🛒', '🧽', '🧼', '🍽️'],
+    health: ['💧', '💊', '🥗', '🍎', '🦷', '🩺', '🥦', '🧴', '😁', '🫁'],
+    work: ['📚', '📖', '✏️', '🎓', '📝', '🧠', '💻', '💼', '🗣️', '🔬'],
+    creative: ['🧁', '🎸', '🎹', '🎨', '🎤', '🧶', '📷', '🍰', '🎻', '✍️'],
+    rest: ['😴', '🛏️', '🌙', '💤', '🛁', '☕', '🕯️', '📵', '🎧', '🧸']
+  };
   const THEME_ICONS = {
     fitness: ['🏃', '🏋', '🚴', '🧘', '🏊', '🚶', '⚽', '💪', '🤸'],
     health: ['💧', '💊', '🥗', '🍎', '🦷', '🩺', '🥦'],
@@ -120,6 +128,9 @@
   let viewDate = todayStr();
   let page = 0;
   let editingHabits = null;   // a working copy while the Edit form is open
+  let deletedHabitIds = [];   // habits removed in the open Edit form (deleted for real on Save)
+  let confirmDel = null;      // index of the habit whose "Are you sure?" is showing
+  let iconPickFor = null;     // index of the habit whose icon picker is open
   let addingGoal = false;
   let editingGoalId = null;
   let addingStepFor = null;
@@ -900,9 +911,10 @@
       data.themeManual = !!h.themeManual;
       batch.set(col('habits').doc(h.id), data, { merge: true });
     });
+    deletedHabitIds.forEach(id => batch.delete(col('habits').doc(id)));
     try {
       await batch.commit();
-      editingHabits = null;
+      editingHabits = null; deletedHabitIds = []; confirmDel = null; iconPickFor = null;
       renderHabits();
     } catch (err) { showError(err, 'Could not save your habit changes.'); }
   }
@@ -1143,6 +1155,10 @@
     c.theme = habitTheme(h);
     return c;
   }
+  function iconPanelHtml(i) {
+    const groups = THEMES.map(t => `<div class="trk-icon-group"><span class="trk-sub">${esc(t.name)}</span><div class="trk-icon-row">${(ICON_CHOICES[t.id] || []).map(e => `<button type="button" class="trk-icon-opt" data-act="iconset" data-i="${i}" data-e="${esc(e)}" aria-label="Use ${esc(e)}">${esc(e)}</button>`).join('')}</div></div>`).join('');
+    return `<div class="trk-icon-panel">${groups}<p class="trk-sub">Or type or paste any emoji in the icon box. On a phone use the emoji keyboard; on Windows press the Windows key and full stop; on a Mac press Ctrl + Cmd + Space.</p></div>`;
+  }
   function habitEditHtml() {
     const freqOpts = (sel) => FREQS.map(f => `<option value="${f.id}" ${f.id === sel ? 'selected' : ''}>${esc(f.label)}</option>`).join('');
     const themeOpts = (sel) => THEMES.map(t => `<option value="${t.id}" ${t.id === sel ? 'selected' : ''}>${esc(t.name)}</option>`).join('');
@@ -1150,8 +1166,10 @@
       <li class="trk-edit-row${h.hidden ? ' hidden-habit' : ''}" data-row="${i}">
         <div class="trk-edit-top">
           <input class="trk-edit-icon" data-field="icon" data-i="${i}" value="${esc(h.icon)}" aria-label="Icon for ${esc(h.name)}" maxlength="8">
+          <button type="button" class="trk-pickicon" data-act="iconpanel" data-i="${i}" aria-expanded="${iconPickFor === i}">Pick an icon</button>
           <input class="trk-edit-name" data-field="name" data-i="${i}" value="${esc(h.name)}" placeholder="Activity, e.g. Walk" aria-label="Activity name">
         </div>
+        ${iconPickFor === i ? iconPanelHtml(i) : ''}
         <div class="trk-edit-grid">
           <label>How long <span class="trk-sub">(optional)</span>
             <span class="trk-edit-dur"><input type="number" min="0" max="999" inputmode="numeric" data-field="durNum" data-i="${i}" value="${esc(h.durNum)}" placeholder="at least" aria-label="How long, at least">
@@ -1165,7 +1183,13 @@
           <button type="button" data-act="hmove" data-i="${i}" data-step="-1" aria-label="Move up" ${i === 0 ? 'disabled' : ''}>&#8593;</button>
           <button type="button" data-act="hmove" data-i="${i}" data-step="1" aria-label="Move down" ${i === editingHabits.length - 1 ? 'disabled' : ''}>&#8595;</button>
           <button type="button" data-act="hhide" data-i="${i}">${h.hidden ? 'Show' : 'Hide'}</button>
+          <button type="button" class="trk-del" data-act="hdel" data-i="${i}">Delete</button>
         </div>
+        ${confirmDel === i ? `<div class="trk-confirm" role="alertdialog" aria-label="Delete this habit?">
+          <b>Are you sure you want to delete "${esc(h.name || 'this habit')}"?</b>
+          <span class="trk-sub">The coins it already earned stay in your ledger. Its ticks and streak are removed from the Habits page and Summary.</span>
+          <span class="trk-confirm-btns"><button type="button" class="trk-btn-ghost" data-act="hdelno">Keep it</button><button type="button" class="trk-del-yes" data-act="hdelyes" data-i="${i}">Yes, delete</button></span>
+        </div>` : ''}
       </li>`).join('');
     return `
       <div class="trk-head"><h2>Edit habits</h2></div>
@@ -1570,8 +1594,22 @@
     else if (act === 'pickday') { pickOpen = !pickOpen; pickMonth = null; renderHabits(); }
     else if (act === 'pickmonth') { pickMonth = b.dataset.ym; renderHabits(); }
     else if (act === 'pickgo') { viewDate = b.dataset.date; pickOpen = false; pickMonth = null; renderHabits(); renderTasks(); }
-    else if (act === 'edit-habits') { editingHabits = habits.map(editCopy); renderHabits(); }
-    else if (act === 'hcancel') { editingHabits = null; renderHabits(); }
+    else if (act === 'edit-habits') { editingHabits = habits.map(editCopy); deletedHabitIds = []; confirmDel = null; iconPickFor = null; renderHabits(); }
+    else if (act === 'hcancel') { editingHabits = null; deletedHabitIds = []; confirmDel = null; iconPickFor = null; renderHabits(); }
+    else if (act === 'iconpanel') { const i = Number(b.dataset.i); iconPickFor = iconPickFor === i ? null : i; renderHabits(); }
+    else if (act === 'iconset') {
+      const i = Number(b.dataset.i), h = editingHabits[i];
+      h.icon = b.dataset.e;
+      if (!h.themeManual) h.theme = suggestTheme(h.name, h.icon);
+      iconPickFor = null; renderHabits();
+    }
+    else if (act === 'hdel') { confirmDel = Number(b.dataset.i); renderHabits(); }
+    else if (act === 'hdelno') { confirmDel = null; renderHabits(); }
+    else if (act === 'hdelyes') {
+      const i = Number(b.dataset.i), h = editingHabits[i];
+      if (h && habits.some(x => x.id === h.id)) deletedHabitIds.push(h.id);
+      editingHabits.splice(i, 1); confirmDel = null; iconPickFor = null; renderHabits();
+    }
     else if (act === 'hsave') saveHabitEdits();
     else if (act === 'ttick') tickTaskFromTab(Number(b.dataset.i));
     else if (act === 'hadd') {
