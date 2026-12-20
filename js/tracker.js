@@ -27,6 +27,11 @@
   const TASK_COINS = 5;
   const GOAL_MIN = 50, GOAL_MAX = 200;
   const DAYS_BACK = 7;          // how far back you can catch up on a missed tick
+  // Anti-cheat limits (Jojo's numbers, 20 Dec)
+  const MAX_PAID_TODOS_PER_DAY = 50;   // to-dos that pay coins on one day (only today or the last DAYS_BACK days)
+  const MAX_PAYING_HABITS = 10;        // only your first 10 visible habits earn coins
+  const MAX_GOALS_PER_MONTH = 10;      // new goals you can add each month
+  const GOAL_MIN_STEPS = 2;            // a goal pays only with this many steps, all ticked
   const LEDGER_PAGE = 30;
 
   const ROOMS = [
@@ -136,6 +141,37 @@
     return Math.round(base * (1 + streakBonusFor(streak)) * (settings.coinsEarned || 1));
   }
   function balance() { return ledger.reduce((sum, e) => sum + (Number(e.amount) || 0), 0); }
+  // ---------- Limits: who is allowed to earn coins ----------
+  function payingHabitIds() { return habits.filter(h => !h.hidden).slice(0, MAX_PAYING_HABITS).map(h => h.id); }
+  // Can this habit earn coins for this day? (the tick itself always counts for the streak)
+  function habitPay(habit, dateStr) {
+    if (!payingHabitIds().includes(habit.id)) return { ok: false, why: `only your first ${MAX_PAYING_HABITS} habits earn coins` };
+    if (habit.createdOn && dateStr <= habit.createdOn) return { ok: false, why: 'a new habit earns from the next day' };
+    const others = ledger.filter(e => e.kind === 'habit' && e.date === dateStr && e.sourceId !== habit.id).length;
+    if (others >= MAX_PAYING_HABITS) return { ok: false, why: `${MAX_PAYING_HABITS} habits have already paid that day` };
+    return { ok: true, why: '' };
+  }
+  // Can a to-do on this day earn coins? Only today or the last DAYS_BACK days, and 50 paid to-dos a day.
+  function taskPay(dateStr, taskId) {
+    const today = todayStr();
+    if (dateStr > today) return { ok: false, why: 'a to-do for a future day earns nothing' };
+    if (dateStr < addDays(today, -DAYS_BACK)) return { ok: false, why: `to-dos older than ${DAYS_BACK} days earn nothing` };
+    const others = ledger.filter(e => e.kind === 'task' && e.date === dateStr && e.sourceId !== taskId).length;
+    if (others >= MAX_PAID_TODOS_PER_DAY) return { ok: false, why: `${MAX_PAID_TODOS_PER_DAY} to-dos have already paid that day` };
+    return { ok: true, why: '' };
+  }
+  function goalsAddedThisMonth() {
+    const month = todayStr().slice(0, 7);
+    return goals.filter(g => g.createdOn && g.createdOn.slice(0, 7) === month).length;
+  }
+  // Can this goal be marked reached (and paid) now?
+  function goalCanPay(g) {
+    const steps = goalSteps(g);
+    if (steps.length < GOAL_MIN_STEPS) return { ok: false, why: `Add at least ${GOAL_MIN_STEPS} steps first.` };
+    if (steps.some(s => !s.done)) return { ok: false, why: 'Tick every step first.' };
+    if (g.createdOn && g.createdOn >= todayStr()) return { ok: false, why: 'A goal can be marked reached from the day after you add it.' };
+    return { ok: true, why: '' };
+  }
   function earnedOn(dateStr) { return ledger.filter(e => e.date === dateStr && e.amount > 0).reduce((s, e) => s + e.amount, 0); }
 
   // ---------- Firestore: load once, then listen for changes ----------
@@ -201,27 +237,66 @@
   }
 
   // ---------- Actions ----------
-  async function toggleHabit(habitId) {
+  function toggleHabit(habitId) { return setHabitTick(habitId, viewDate, !isDone(habitId, viewDate), 'manual'); }
+
+  // Ticks or unticks a habit for a day. Used by the habit's own box and by a to-do linked to it,
+  // so a linked pair can only ever pay once (one ledger id: habit_{id}_{date}).
+  async function setHabitTick(habitId, date, wantOn, source) {
     const habit = habits.find(h => h.id === habitId);
     if (!habit || pending.has('h:' + habitId)) return;
-    const date = viewDate;
     const wasOn = isDone(habitId, date);
+    if (wasOn === wantOn) return;
     const ledgerRef = col('ledger').doc(`habit_${habitId}_${date}`);
     const logRef = col('habitLogs').doc(date);
     const batch = db.batch();
-    if (!wasOn) {
-      const amount = habitCoins(habit, date);
-      batch.set(logRef, { habits: { [habitId]: { source: 'manual', at: Date.now() } } }, { merge: true });
-      batch.set(ledgerRef, { amount, reason: `${habit.name} habit`, kind: 'habit', date, sourceId: habitId, at: Date.now() });
+    let paid = true;
+    if (wantOn) {
+      const pay = habitPay(habit, date);
+      paid = pay.ok;
+      batch.set(logRef, { habits: { [habitId]: { source: source || 'manual', at: Date.now() } } }, { merge: true });
+      if (pay.ok) batch.set(ledgerRef, { amount: Math.min(200, habitCoins(habit, date)), reason: `${habit.name} habit`, kind: 'habit', date, dayNum: dayNum(date), sourceId: habitId, at: Date.now() });
+      else setStatus(`${habit.name} ticked, but no coins: ${pay.why}.`);
     } else {
       batch.set(logRef, { habits: { [habitId]: firebase.firestore.FieldValue.delete() } }, { merge: true });
       batch.delete(ledgerRef);
     }
     pending.add('h:' + habitId);
     renderHabits();
-    try { await batch.commit(); }
+    try {
+      await batch.commit();
+      // A habit that has to-dos linked to it ticks them too (only reads the day if a link was ever made).
+      if (source !== 'todo' && habit.linked) await syncTodosFromHabit(habitId, date, wantOn);
+    }
     catch (err) { showError(err, 'Could not save that tick. Please try again.'); }
     finally { pending.delete('h:' + habitId); renderHabits(); }
+    return paid;
+  }
+
+  // Ticks/unticks the to-dos linked to a habit on one day.
+  async function syncTodosFromHabit(habitId, date, done) {
+    const match = it => it.habitLink && it.habitLink.habitId === habitId && it.status !== 'rescheduled' && !!it.done !== done;
+    const onScreen = typeof currentDateStr === 'function' && currentDateStr() === date && typeof checklist !== 'undefined';
+    if (onScreen) {
+      const hit = checklist.filter(match);
+      if (!hit.length) return;
+      hit.forEach(it => { it.done = done; });
+      renderChecklist();
+      await saveDay();
+      for (const it of hit) await syncStepFromTodo(it);
+    } else {
+      const r = await dbGet('day:' + date);
+      if (!r || !r.value) return;
+      const data = JSON.parse(r.value);
+      data.checklist = data.checklist || [];
+      if (window.TaskRepeats) TaskRepeats.apply(date, data.checklist);
+      const hit = data.checklist.filter(match);
+      if (!hit.length) return;
+      hit.forEach(it => { it.done = done; });
+      await dbSet('day:' + date, JSON.stringify(data));
+      for (const it of hit) await syncStepFromTodo(it);
+    }
+    tasksForDate.date = null;
+    renderTasks();
   }
 
   // Called by index.html when a to-do is ticked or unticked.
@@ -230,7 +305,8 @@
     tasksForDate.date = null; // the Tasks page re-reads the to-do list
     try {
       // Same ledger id whether ticked here or from the goal's step, so it only ever pays once.
-      await taskLedgerWrite(dateStr, item.id, item.text, !!item.done);
+      if (item.habitLink) await setHabitTick(item.habitLink.habitId, dateStr, !!item.done, 'todo'); // pays the habit's coins once
+      else await taskLedgerWrite(dateStr, item.id, item.text, !!item.done);
       await syncStepFromTodo(item);
     } catch (err) { showError(err, 'Could not update the coins for that to-do.'); }
   }
@@ -269,6 +345,8 @@
     return { text: `${-n} ${n === -1 ? 'day' : 'days'} late`, late: true };
   }
   function saveSteps(goalId, steps) { return col('goals').doc(goalId).update({ steps }); }
+  // 2026-12-20 -> 20261220. Stored on every coin entry so Firebase's rule can refuse future dates.
+  function dayNum(dateStr) { return Number(String(dateStr).replace(/-/g, '')); }
   function newId(prefix) { return prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
 
   // Changes one to-do in a day's list, wherever that day is (on screen or saved).
@@ -306,20 +384,25 @@
   }
   function taskLedgerWrite(dateStr, taskId, text, done) {
     const ref = col('ledger').doc(`task_${dateStr}_${taskId}`);
+    if (done) {
+      const pay = taskPay(dateStr, taskId);
+      if (!pay.ok) { setStatus(`To-do ticked, but no coins: ${pay.why}.`); return Promise.resolve(); }
+    }
     return done
-      ? ref.set({ amount: Math.round(TASK_COINS * (settings.coinsEarned || 1)), reason: 'Task: ' + text, kind: 'task', date: dateStr, sourceId: taskId, at: Date.now() })
+      ? ref.set({ amount: Math.round(TASK_COINS * (settings.coinsEarned || 1)), reason: 'Task: ' + text, kind: 'task', date: dateStr, dayNum: dayNum(dateStr), sourceId: taskId, at: Date.now() })
       : ref.delete();
   }
 
   async function toggleGoal(goalId) {
     const g = goals.find(x => x.id === goalId);
     if (!g || pending.has('g:' + goalId)) return;
+    if (!g.reached && !goalCanPay(g).ok) { renderGoals(); return; }
     const batch = db.batch();
     const ledgerRef = col('ledger').doc(`goal_${goalId}`);
     if (!g.reached) {
-      const amount = Math.round(g.reward * (settings.coinsEarned || 1));
+      const amount = Math.min(GOAL_MAX, Math.round(g.reward * (settings.coinsEarned || 1)));
       batch.update(col('goals').doc(goalId), { reached: true, reachedOn: todayStr() });
-      batch.set(ledgerRef, { amount, reason: 'Goal: ' + g.name, kind: 'goal', date: todayStr(), sourceId: goalId, at: Date.now() });
+      batch.set(ledgerRef, { amount, reason: 'Goal: ' + g.name, kind: 'goal', date: todayStr(), dayNum: dayNum(todayStr()), sourceId: goalId, at: Date.now() });
     } else {
       batch.update(col('goals').doc(goalId), { reached: false, reachedOn: null });
       batch.delete(ledgerRef);
@@ -346,7 +429,8 @@
         if (g && !g.reached) upd.reward = reward;
         await col('goals').doc(editingGoalId).update(upd);
       } else {
-        await col('goals').doc(newId('g')).set({ name, reward, dueDate, reached: false, reachedOn: null, steps: [], order: Date.now(), createdAt: Date.now() });
+        if (goalsAddedThisMonth() >= MAX_GOALS_PER_MONTH) { errEl.textContent = `You've added ${MAX_GOALS_PER_MONTH} goals this month. The next one opens on the 1st.`; return; }
+        await col('goals').doc(newId('g')).set({ name, reward, dueDate, reached: false, reachedOn: null, steps: [], order: Date.now(), createdAt: Date.now(), createdOn: todayStr() });
       }
       addingGoal = false; editingGoalId = null;
       renderGoals();
@@ -377,7 +461,8 @@
     try {
       if (s.task) {
         const item = await modifyTodo(s.task.date, s.task.taskId, it => { it.done = s.done; });
-        if (item) await taskLedgerWrite(s.task.date, s.task.taskId, item.text, s.done);
+        if (item && item.habitLink) await setHabitTick(item.habitLink.habitId, s.task.date, s.done, 'todo');
+        else if (item) await taskLedgerWrite(s.task.date, s.task.taskId, item.text, s.done);
         else s.task = null; // the to-do was deleted meanwhile
         tasksForDate.date = null;
       }
@@ -432,6 +517,7 @@
   function openLinkPanel(idx) {
     const item = checklist[idx];
     if (!item) return;
+    habitPanel = null;
     const open = goals.filter(g => !g.reached);
     linkPanel = {
       idx,
@@ -511,19 +597,106 @@
     if (typeof checkList === 'undefined') return;
     checkList.querySelectorAll('.check-item').forEach(li => {
       const item = checklist[Number(li.dataset.idx)];
-      if (!item || !item.goalLink || li.classList.contains('editing')) return;
-      const g = goals.find(x => x.id === item.goalLink.goalId);
+      if (!item || li.classList.contains('editing')) return;
       const text = li.querySelector('.check-text');
-      if (g && text) text.insertAdjacentHTML('afterend', `<span class="goal-flag" title="Step of a goal">🎯 ${esc(g.name)}</span>`);
+      if (!text) return;
+      if (item.habitLink) {
+        const h = habits.find(x => x.id === item.habitLink.habitId);
+        if (h) text.insertAdjacentHTML('afterend', `<span class="goal-flag habit-flag" title="Linked to a habit">${esc(h.icon)} ${esc(h.name)}</span>`);
+      }
+      if (item.goalLink) {
+        const g = goals.find(x => x.id === item.goalLink.goalId);
+        if (g) text.insertAdjacentHTML('afterend', `<span class="goal-flag" title="Step of a goal">🎯 ${esc(g.name)}</span>`);
+      }
     });
+    if (habitPanel) {
+      const li = checkList.querySelector(`.check-item[data-idx="${habitPanel.idx}"]`);
+      if (li) li.insertAdjacentHTML('beforeend', habitPanelHtml()); else habitPanel = null;
+    }
     if (linkPanel) {
       const li = checkList.querySelector(`.check-item[data-idx="${linkPanel.idx}"]`);
       if (li) li.insertAdjacentHTML('beforeend', linkPanelHtml()); else linkPanel = null;
     }
   }
+  // ---------- Linking a to-do to a habit (so it pays once, with the habit's coins) ----------
+  let habitPanel = null; // { idx, habitId, error }
+  function guessHabit(text) {
+    const words = String(text || '').toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length >= 3);
+    const vis = habits.filter(h => !h.hidden);
+    return vis.find(h => words.some(w => `${h.name} ${h.activity || ''}`.toLowerCase().includes(w))) || vis[0] || null;
+  }
+  function openHabitPanel(idx) {
+    const item = checklist[idx];
+    if (!item) return;
+    linkPanel = null;
+    const guess = item.habitLink ? { id: item.habitLink.habitId } : guessHabit(item.text);
+    habitPanel = { idx, habitId: guess ? guess.id : '', error: '' };
+    renderChecklist();
+  }
+  function habitPanelHtml() {
+    const item = checklist[habitPanel.idx];
+    const vis = habits.filter(h => !h.hidden);
+    if (!vis.length) {
+      return `<div class="repeat-panel goal-panel"><span>Your habits are still loading, or you have none yet.</span>
+        <div class="rp-actions"><button type="button" class="secondary" data-hl="cancel">Close</button></div></div>`;
+    }
+    const opts = vis.map(h => `<option value="${esc(h.id)}" ${h.id === habitPanel.habitId ? 'selected' : ''}>${esc(h.icon)} ${esc(h.name)}</option>`).join('');
+    return `
+      <div class="repeat-panel goal-panel">
+        <div class="rp-row"><label>Habit <select class="hl-habit">${opts}</select></label></div>
+        <p class="rp-hint">Ticking this to-do ticks the habit for this day, and ticking the habit ticks this to-do. You get the habit's coins once, not the to-do's ${TASK_COINS} as well.</p>
+        <p class="rp-error">${esc(habitPanel.error)}</p>
+        <div class="rp-actions">
+          ${item && item.habitLink ? '<button type="button" class="secondary" data-hl="unlink">Unlink</button>' : ''}
+          <button type="button" class="secondary" data-hl="cancel">Cancel</button>
+          <button type="button" class="stamp" data-hl="save">Link</button>
+        </div>
+      </div>`;
+  }
+  async function saveHabitLink() {
+    const item = checklist[habitPanel.idx];
+    const h = habits.find(x => x.id === habitPanel.habitId);
+    if (!item || !h) { habitPanel = null; renderChecklist(); return; }
+    const date = currentDateStr();
+    if (!item.id) item.id = newId('t');
+    item.habitLink = { habitId: h.id };
+    habitPanel = null;
+    try {
+      await col('ledger').doc(`task_${date}_${item.id}`).delete();   // the to-do's own 5 coins never add to the habit's
+      if (!h.linked) await col('habits').doc(h.id).update({ linked: true });
+      if (item.repeatId && window.TaskRepeats) await TaskRepeats.setHabitLink(item.repeatId, item.habitLink);
+      if (isDone(h.id, date) && !item.done) { item.done = true; await syncStepFromTodo(item); }   // the habit was already done
+      else if (item.done && !isDone(h.id, date)) await setHabitTick(h.id, date, true, 'todo');
+      tasksForDate.date = null;
+      statusMsg.textContent = `Linked to the "${h.name}" habit.`;
+    } catch (err) { showError(err, 'Could not link that to-do.'); }
+    renderChecklist();
+    scheduleAutoSave();
+  }
+  async function unlinkHabit(item) {
+    const link = item.habitLink;
+    delete item.habitLink;
+    habitPanel = null;
+    try { if (link && item.repeatId && window.TaskRepeats) await TaskRepeats.setHabitLink(item.repeatId, null); }
+    catch (err) { showError(err, 'Could not unlink that to-do.'); }
+    tasksForDate.date = null;
+    renderChecklist();
+    scheduleAutoSave();
+  }
+
   function onChecklistClick(e) {
     const openBtn = e.target.closest('.goal-link-btn');
     if (openBtn) { e.stopPropagation(); openLinkPanel(Number(openBtn.dataset.idx)); return; }
+    const habitBtn = e.target.closest('.habit-link-btn');
+    if (habitBtn) { e.stopPropagation(); openHabitPanel(Number(habitBtn.dataset.idx)); return; }
+    const hb = e.target.closest('[data-hl]');
+    if (hb) {
+      e.stopPropagation();
+      if (hb.dataset.hl === 'cancel') { habitPanel = null; renderChecklist(); }
+      else if (hb.dataset.hl === 'save') saveHabitLink();
+      else if (hb.dataset.hl === 'unlink') { const it = checklist[habitPanel.idx]; if (it) unlinkHabit(it); }
+      return;
+    }
     const b = e.target.closest('[data-gl]');
     if (!b) return;
     e.stopPropagation();
@@ -532,6 +705,7 @@
     else if (b.dataset.gl === 'unlink') { const it = checklist[linkPanel.idx]; if (it) unlinkTodo(it); }
   }
   function onChecklistChange(e) {
+    if (habitPanel && e.target.classList.contains('hl-habit')) { habitPanel.habitId = e.target.value; return; }
     if (!linkPanel) return;
     if (e.target.classList.contains('gl-goal')) { linkPanel.goalId = e.target.value; linkPanel.stepId = 'new'; renderChecklist(); }
     else if (e.target.classList.contains('gl-step')) { linkPanel.stepId = e.target.value; }
@@ -550,11 +724,13 @@
     if (list.some(h => !h.name.trim())) { errEl.textContent = 'Every habit needs a name.'; return; }
     const batch = db.batch();
     list.forEach((h, i) => {
-      batch.set(col('habits').doc(h.id), {
+      const data = {
         name: h.name.trim(), icon: (h.icon || '⭐').trim(), room: h.room || 'living',
         activity: h.activity || h.name.trim().toLowerCase(), coins: h.coins || HABIT_COINS,
         order: i, hidden: !!h.hidden, createdAt: h.createdAt || Date.now()
-      }, { merge: true });
+      };
+      if (h.createdOn) data.createdOn = h.createdOn; // new habits earn from the next day
+      batch.set(col('habits').doc(h.id), data, { merge: true });
     });
     try {
       await batch.commit();
@@ -663,14 +839,18 @@
       const streak = shownStreak(h.id, viewDate);
       const bonusPct = Math.round(streakBonusFor(on ? streak : streak + 1) * 100);
       const paid = on ? ledgerAmount(`habit_${h.id}_${viewDate}`) : null;
-      const coins = paid != null ? paid : habitCoins(h, viewDate); // ticked: what it paid; not yet: what it would pay
+      const pay = habitPay(h, viewDate);
+      const noCoinsText = (pay.why || '').startsWith('a new habit') ? 'from tomorrow' : 'no coins';
+      // ticked: what it paid (or "no coins" if the limits stopped it); not yet: what it would pay
+      const coinsLabel = on ? (paid != null ? '+' + paid : (pay.ok ? '+' + habitCoins(h, viewDate) : noCoinsText))
+                            : (pay.ok ? String(habitCoins(h, viewDate)) : noCoinsText);
       const streakText = streak > 0 ? `🔥 ${streak} ${streak === 1 ? 'day' : 'days'}${bonusPct ? ` · +${bonusPct}% coins` : ''}` : 'No streak yet';
       const busy = pending.has('h:' + h.id);
       return `
         <li class="trk-habit">
           <span class="trk-habit-icon" aria-hidden="true">${esc(h.icon)}</span>
           <div class="trk-habit-text"><span class="trk-habit-name">${esc(h.name)}</span><span class="trk-sub">${streakText}</span></div>
-          <span class="trk-coins${on ? ' on' : ''}">${on ? '+' : ''}${coins}</span>
+          <span class="trk-coins${on ? ' on' : ''}" ${pay.ok ? '' : `title="${esc(pay.why)}"`}>${coinsLabel}</span>
           <button type="button" class="trk-tick${on ? ' on' : ''}" data-act="tick" data-id="${esc(h.id)}" aria-pressed="${on}" aria-label="${on ? 'Untick' : 'Tick'} ${esc(h.name)}" ${busy ? 'disabled' : ''}>
             <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
@@ -736,7 +916,7 @@
       </li>`).join('');
     return `
       <div class="trk-head"><h2>Edit habits</h2></div>
-      <p class="trk-note">Hiding a habit keeps its history and coins. The room is where your avatar does it in the doll house.</p>
+      <p class="trk-note">Hiding a habit keeps its history and coins. The room is where your avatar does it in the doll house. Only your first ${MAX_PAYING_HABITS} visible habits earn coins, and a new habit earns from the next day.</p>
       <ul class="trk-list">${rows}</ul>
       <button type="button" class="trk-btn-outline trk-wide" data-act="hadd">+ Add habit</button>
       <p class="trk-error" id="trkHabitError"></p>
@@ -752,16 +932,19 @@
     const items = tasksForDate.items;
     const rows = items.map(it => {
       const paid = it.id ? ledgerAmount(`task_${viewDate}_${it.id}`) : null;
+      let tag = 'not yet';
+      if (it.done && it.habitLink) { const a = ledgerAmount(`habit_${it.habitLink.habitId}_${viewDate}`); tag = a != null ? '+' + a + ' · habit' : 'habit ticked'; }
+      else if (it.done) tag = paid != null ? '+' + paid : (taskPay(viewDate, it.id).ok ? '+' + TASK_COINS : 'no coins');
       return `
         <li class="trk-task${it.done ? ' done' : ''}">
           <span class="trk-box${it.done ? ' on' : ''}" aria-hidden="true">${it.done ? '<svg width="14" height="14" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>' : ''}</span>
           <span class="trk-task-text">${esc(it.text)}${it.repeatId ? ' <span aria-label="repeating">🔁</span>' : ''}</span>
-          <span class="trk-coins${it.done ? ' on' : ''}">${it.done ? '+' + (paid != null ? paid : TASK_COINS) : 'not yet'}</span>
+          <span class="trk-coins${it.done ? ' on' : ''}">${tag}</span>
         </li>`;
     }).join('');
     el.innerHTML = `
       <div class="trk-head"><h2>Tasks</h2><span class="trk-sub">${esc(prettyDay(viewDate))}</span></div>
-      <p class="trk-note">From your timetable's to-do list. Tick them there, ${TASK_COINS} coins each.</p>
+      <p class="trk-note">From your timetable's to-do list. Tick them there, ${TASK_COINS} coins each (today or the last ${DAYS_BACK} days, up to ${MAX_PAID_TODOS_PER_DAY} a day). A to-do linked to a habit pays the habit's coins instead, once.</p>
       <ul class="trk-list">${rows || '<li class="trk-empty">No to-dos on this day.</li>'}</ul>`;
   }
 
@@ -779,7 +962,8 @@
       const pct = goalPercent(g);
       const doneCount = steps.filter(s => s.done).length;
       const due = dueLabel(g);
-      const ready = !g.reached && steps.length && doneCount === steps.length;
+      const can = goalCanPay(g);
+      const ready = !g.reached && can.ok;
       const busy = pending.has('g:' + g.id);
       const stepRows = steps.map(s => `
           <li class="trk-step${s.done ? ' done' : ''}">
@@ -809,12 +993,13 @@
           <div class="trk-progress"><div class="trk-bar"><span style="width:${pct}%"></span></div><b>${pct}%</b></div>
           ${steps.length ? `<span class="trk-sub">${doneCount} of ${steps.length} steps done</span><ul class="trk-steps">${stepRows}</ul>` : '<span class="trk-sub">No steps yet. Break it into steps to see your progress.</span>'}
           ${ready ? '<p class="trk-ready">All steps done. Mark it reached to collect your coins.</p>' : ''}
+          ${(!g.reached && !can.ok) ? `<p class="trk-note">To collect the coins: ${esc(can.why.charAt(0).toLowerCase() + can.why.slice(1))}</p>` : ''}
           ${stepForm}
           <div class="trk-goal-btns">
             ${g.reached ? '' : `<button type="button" class="trk-btn-ghost" data-act="gdel" data-id="${esc(g.id)}" aria-label="Delete goal ${esc(g.name)}">Delete</button>`}
             <button type="button" class="trk-btn-ghost" data-act="gedit" data-id="${esc(g.id)}">Edit</button>
             ${g.reached || addingStepFor === g.id ? '' : `<button type="button" class="trk-btn-outline" data-act="sadd" data-goal="${esc(g.id)}">+ Add step</button>`}
-            <button type="button" class="${g.reached ? 'trk-btn-gold' : 'trk-btn'}" data-act="goal" data-id="${esc(g.id)}" ${busy ? 'disabled' : ''}>${g.reached ? 'Undo' : 'Mark reached'}</button>
+            <button type="button" class="${g.reached ? 'trk-btn-gold' : 'trk-btn'}" data-act="goal" data-id="${esc(g.id)}" ${(busy || (!g.reached && !can.ok)) ? 'disabled' : ''}>${g.reached ? 'Undo' : 'Mark reached'}</button>
           </div>
         </li>`;
     }).join('');
@@ -836,12 +1021,13 @@
       </div>` : '';
     const focused = document.activeElement && el.contains(document.activeElement) ? document.activeElement.id : null;
     el.innerHTML = `
-      <div class="trk-head"><h2>Goals</h2>${(addingGoal || eg) ? '' : '<button type="button" class="trk-btn-outline" data-act="gadd">+ Add goal</button>'}</div>
+      <div class="trk-head"><h2>Goals</h2>${(addingGoal || eg) ? '' : `<button type="button" class="trk-btn-outline" data-act="gadd" ${goalsAddedThisMonth() >= MAX_GOALS_PER_MONTH ? 'disabled title="10 goals added this month"' : ''}>+ Add goal</button>`}</div>
       <div class="trk-counts">
         <span><b>${inProgress}</b>in progress</span>
         <span class="gold"><b>${reachedMonth}</b>reached this month</span>
         <span><b>${reachedAll}</b>reached in total</span>
       </div>
+      <p class="trk-note">${goalsAddedThisMonth()} of ${MAX_GOALS_PER_MONTH} new goals used this month.</p>
       ${form}
       <ul class="trk-list">${cards || (form ? '' : '<li class="trk-empty">No goals yet. Add one with a finish date and a reward of 50 to 200 coins.</li>')}</ul>`;
     if (focused && $(focused)) $(focused).focus();
@@ -1111,7 +1297,7 @@
     else if (act === 'hcancel') { editingHabits = null; renderHabits(); }
     else if (act === 'hsave') saveHabitEdits();
     else if (act === 'hadd') {
-      editingHabits.push({ id: 'h' + Date.now().toString(36), name: 'New habit', icon: '⭐', room: 'living', activity: '', coins: HABIT_COINS, hidden: false });
+      editingHabits.push({ id: 'h' + Date.now().toString(36), name: 'New habit', icon: '⭐', room: 'living', activity: '', coins: HABIT_COINS, hidden: false, createdOn: todayStr() });
       renderHabits();
     }
     else if (act === 'hmove') {

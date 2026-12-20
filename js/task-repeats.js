@@ -74,7 +74,9 @@
       if (!appliesOn(r, dateStr)) return;
       if (r.kind !== 'dates' && typeof getLockedRangeForDate === 'function' && getLockedRangeForDate(dateStr)) return;
       if (list.some(it => it.repeatId === r.id)) return;
-      list.push({ id: `${r.id}_${dateStr}`, text: r.text, done: false, repeatId: r.id });
+      const copy = { id: `${r.id}_${dateStr}`, text: r.text, done: false, repeatId: r.id };
+      if (r.habitLink) copy.habitLink = { habitId: r.habitLink.habitId }; // repeats keep their habit link
+      list.push(copy);
       added = true;
     });
     return added;
@@ -107,6 +109,14 @@
   async function save() {
     try { await dbSet('task-repeats', JSON.stringify(rules)); }
     catch (err) { statusMsg.textContent = 'Could not save your repeating to-dos. Please try again.'; }
+  }
+  // Called by the tracker when a repeating to-do is linked to (or unlinked from) a habit,
+  // so that future copies keep the link.
+  async function setHabitLink(repeatId, link) {
+    const r = rules.find(x => x.id === repeatId);
+    if (!r) return;
+    r.habitLink = link ? { habitId: link.habitId } : null;
+    await save();
   }
   function startLive() {
     if (unsub) unsub();
@@ -213,7 +223,8 @@
       dates: p.kind === 'dates' ? Array.from(p.dates).sort() : [],
       from: p.ruleId ? (rules.find(r => r.id === p.ruleId) || {}).from || currentDateStr() : currentDateStr(),
       until: (p.kind !== 'dates' && p.endKind === 'date') ? p.until : null,
-      skip: p.ruleId ? ((rules.find(r => r.id === p.ruleId) || {}).skip || []) : []
+      skip: p.ruleId ? ((rules.find(r => r.id === p.ruleId) || {}).skip || []) : [],
+      habitLink: item.habitLink ? { habitId: item.habitLink.habitId } : null
     };
     rules = rules.filter(r => r.id !== rule.id).concat([rule]);
     item.repeatId = rule.id;
@@ -338,7 +349,7 @@
   wire();
 
   window.TaskRepeats = {
-    load, startLive, apply, open, askRemove, afterRender,
+    load, startLive, apply, open, askRemove, afterRender, setHabitLink,
     _test: { setRules: (r) => { rules = r; }, appliesOn, describe }
   };
 })();
