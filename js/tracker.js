@@ -1340,19 +1340,31 @@
     return { start: toStr(first), end: toStr(last) };
   }
   function datesIn(start, end) { const out = []; for (let d = start; d <= end; d = addDays(d, 1)) out.push(d); return out; }
-  // How many ticked days a habit could have in these days: every counted day, or (for "N days a week") about N a week.
-  function habPossible(h, counted) {
-    const f = freqOf(h);
-    return f.kind === 'perWeek' ? Math.min(counted, Math.ceil(f.n * counted / 7)) : counted;
+  // How many ticked days a habit could have in these days. Days before the habit was added and blocked-out days don't count.
+  // Every-day habits: each counted day. "N days a week": N for a full week; a part-week is shared out in proportion
+  // (rounded to the nearest whole number, at least 1, when the habit was added mid-week).
+  function habDays(h, days) { return days.filter(d => !isFrozen(d) && !(h.createdOn && d < h.createdOn)); }
+  function habPossible(h, days) {
+    const mine = habDays(h, days), f = freqOf(h);
+    if (f.kind !== 'perWeek') return mine.length;
+    const byWeek = {};
+    mine.forEach(d => { const w = weekStartOf(d); byWeek[w] = (byWeek[w] || 0) + 1; });
+    let total = 0;
+    Object.keys(byWeek).forEach(w => {
+      const len = byWeek[w];
+      if (len >= 7) { total += f.n; return; }
+      const startsMidWeek = h.createdOn && h.createdOn > w && h.createdOn <= addDays(w, 6);
+      total += Math.min(len, startsMidWeek ? Math.max(1, Math.round(f.n * len / 7)) : Math.ceil(f.n * len / 7));
+    });
+    return total;
   }
-  function habDoneIn(h, days) { return days.filter(d => isDone(h.id, d)).length; }
+  function habDoneIn(h, days) { return habDays(h, days).filter(d => isDone(h.id, d)).length; }
   function periodStats(range) {
     const today = todayStr();
     const days = datesIn(range.start, range.end < today ? range.end : today);
     const vis = habits.filter(h => !h.hidden);
-    const counted = days.filter(d => !isFrozen(d)).length;
     let done = 0, possible = 0;
-    vis.forEach(h => { const p = habPossible(h, counted); done += Math.min(habDoneIn(h, days), p); possible += p; });
+    vis.forEach(h => { const p = habPossible(h, days); done += Math.min(habDoneIn(h, days), p); possible += p; });
     const inRange = ledger.filter(e => e.date >= range.start && e.date <= range.end);
     const coins = inRange.filter(e => e.amount > 0).reduce((s, e) => s + e.amount, 0);
     const todos = inRange.filter(e => e.kind === 'task').length;
@@ -1458,10 +1470,10 @@
     if (short) {
       habitRows = vis.map(h => {
         const cells = allDays.map(d => {
-          const st = d > today ? 'future' : (isDone(h.id, d) ? 'on' : (isFrozen(d) ? 'frozen' : (freqOf(h).kind === 'perWeek' ? 'free' : 'off')));
-          return `<span class="trk-cell ${st}" title="${esc(h.name)}, ${esc(shortDay(d))}: ${st === 'on' ? 'done' : st === 'future' ? 'coming up' : st === 'frozen' ? 'blocked out' : st === 'free' ? 'not needed (days a week habit)' : 'not done'}"></span>`;
+          const st = d > today ? 'future' : (h.createdOn && d < h.createdOn ? 'free' : isDone(h.id, d) ? 'on' : (isFrozen(d) ? 'frozen' : (freqOf(h).kind === 'perWeek' ? 'free' : 'off')));
+          return `<span class="trk-cell ${st}" title="${esc(h.name)}, ${esc(shortDay(d))}: ${st === 'on' ? 'done' : st === 'future' ? 'coming up' : st === 'frozen' ? 'blocked out' : st === 'free' ? 'not counted' : 'not done'}"></span>`;
         }).join('');
-        const poss = habPossible(h, now.days.filter(d => !isFrozen(d)).length);
+        const poss = habPossible(h, now.days);
         const n = Math.min(habDoneIn(h, now.days), poss);
         return `<div class="trk-grid-row"><span class="trk-grid-icon" aria-hidden="true">${esc(h.icon)}</span><span class="trk-grid-name">${esc(h.name)}</span><span class="trk-cells">${cells}</span><b>${n}/${poss}</b></div>`;
       }).join('');
@@ -1470,7 +1482,7 @@
         `<div class="trk-legend"><span><i class="trk-cell on"></i>Done</span><span><i class="trk-cell off"></i>Missed</span><span><i class="trk-cell frozen"></i>Blocked out</span><span><i class="trk-cell future"></i>Coming up</span></div>`;
     } else {
       habitRows = vis.map(h => {
-        const poss = habPossible(h, now.days.filter(d => !isFrozen(d)).length);
+        const poss = habPossible(h, now.days);
         const n = Math.min(habDoneIn(h, now.days), poss);
         const pct = poss ? Math.round(n / poss * 100) : 0;
         return `<div class="trk-grid-row"><span class="trk-grid-icon" aria-hidden="true">${esc(h.icon)}</span><span class="trk-grid-name">${esc(h.name)}</span><div class="trk-bar"><span style="width:${pct}%"></span></div><b>${n}/${poss}</b></div>`;
@@ -1484,7 +1496,7 @@
       if (!longestNow || s > longestNow.n) longestNow = { h, n: s };
       const b = bestStreakEver(h.id);
       if (!bestEver || b > bestEver.n) bestEver = { h, n: b };
-      const poss = habPossible(h, now.days.filter(d => !isFrozen(d)).length);
+      const poss = habPossible(h, now.days);
       const c = habDoneIn(h, now.days);
       const ratio = poss ? c / poss : 1;
       if (!nudge || ratio < nudge.r) nudge = { h, n: c, r: ratio };
