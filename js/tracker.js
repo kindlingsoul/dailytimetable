@@ -42,15 +42,72 @@
   ];
 
   const DEFAULT_HABITS = [
-    { id: 'move',   name: 'Move',   icon: '🏃‍♀️', room: 'fitness', activity: 'workout' },
-    { id: 'study',  name: 'Study',  icon: '📚', room: 'study',   activity: 'studying' },
-    { id: 'plants', name: 'Plants', icon: '🪴', room: 'garden',  activity: 'gardening' },
-    { id: 'cook',   name: 'Cook',   icon: '🍳', room: 'kitchen', activity: 'cooking' },
-    { id: 'bake',   name: 'Bake',   icon: '🧁', room: 'kitchen', activity: 'baking' },
-    { id: 'music',  name: 'Music',  icon: '🎸', room: 'living',  activity: 'music' },
-    { id: 'read',   name: 'Read',   icon: '📖', room: 'living',  activity: 'reading' },
-    { id: 'sleep',  name: 'Sleep',  icon: '😴', room: 'bedroom', activity: 'sleeping' }
+    { id: 'move',   name: 'Move',   icon: '🏃‍♀️', room: 'fitness', activity: 'workout',   theme: 'fitness' },
+    { id: 'study',  name: 'Study',  icon: '📚', room: 'study',   activity: 'studying',  theme: 'work' },
+    { id: 'plants', name: 'Plants', icon: '🪴', room: 'garden',  activity: 'gardening', theme: 'home' },
+    { id: 'cook',   name: 'Cook',   icon: '🍳', room: 'kitchen', activity: 'cooking',   theme: 'home' },
+    { id: 'bake',   name: 'Bake',   icon: '🧁', room: 'kitchen', activity: 'baking',    theme: 'creative' },
+    { id: 'music',  name: 'Music',  icon: '🎸', room: 'living',  activity: 'music',     theme: 'creative' },
+    { id: 'read',   name: 'Read',   icon: '📖', room: 'living',  activity: 'reading',   theme: 'work' },
+    { id: 'sleep',  name: 'Sleep',  icon: '😴', room: 'bedroom', activity: 'sleeping',  theme: 'rest' }
   ];
+
+  // Themes: what kind of habit it is. The game will use them to decide which rooms your avatar spends time in.
+  const THEMES = [
+    { id: 'fitness', name: 'Fitness' }, { id: 'home', name: 'Home' }, { id: 'health', name: 'Health' },
+    { id: 'work', name: 'Knowledge/Work' }, { id: 'creative', name: 'Creative' }, { id: 'rest', name: 'Rest' }
+  ];
+  const THEME_WORDS = {
+    fitness: ['walk', 'run', 'jog', 'gym', 'workout', 'exercise', 'yoga', 'stretch', 'swim', 'cycl', 'bike', 'move', 'sport', 'hike', 'steps', 'pilates', 'train', 'dance'],
+    health: ['water', 'drink', 'vitamin', 'medic', 'pill', 'doctor', 'dentist', 'floss', 'brush', 'teeth', 'skincare', 'veg', 'fruit', 'healthy', 'diet', 'posture', 'checkup'],
+    work: ['study', 'read', 'learn', 'course', 'class', 'homework', 'book', 'language', 'revise', 'lesson', 'write', 'research', 'work', 'email', 'project', 'code', 'report', 'meeting'],
+    home: ['clean', 'cook', 'tidy', 'laundry', 'dish', 'plant', 'garden', 'wash', 'declutter', 'grocer', 'meal', 'vacuum', 'chore'],
+    creative: ['bake', 'music', 'guitar', 'piano', 'sing', 'draw', 'paint', 'craft', 'sew', 'knit', 'photo', 'art', 'design', 'journal'],
+    rest: ['sleep', 'nap', 'meditat', 'rest', 'relax', 'bed', 'breath', 'bath', 'mindful', 'unwind']
+  };
+  const THEME_ICONS = {
+    fitness: ['🏃', '🏋', '🚴', '🧘', '🏊', '🚶', '⚽', '💪', '🤸'],
+    health: ['💧', '💊', '🥗', '🍎', '🦷', '🩺', '🥦'],
+    work: ['📚', '📖', '✏', '🎓', '📝', '🧠', '💻', '💼'],
+    home: ['🪴', '🍳', '🧹', '🧺', '🌱', '🏠', '🛒', '🧽'],
+    creative: ['🧁', '🎸', '🎹', '🎨', '🎤', '🧶', '📷', '🍰', '🎻'],
+    rest: ['😴', '🛏', '🌙', '💤', '🛁', '☕']
+  };
+  function suggestTheme(name, icon) {
+    const n = String(name || '').toLowerCase();
+    for (const t of THEMES) if (THEME_WORDS[t.id].some(w => n.includes(w))) return t.id;
+    const ic = String(icon || '');
+    for (const t of THEMES) if (THEME_ICONS[t.id].some(e => ic.includes(e))) return t.id;
+    return 'home';
+  }
+  function habitTheme(h) { const t = h && h.theme === 'learning' ? 'work' : h && h.theme; return t || suggestTheme(h && h.name, h && h.icon); }
+  function themeName(id) { const t = THEMES.find(x => x.id === id); return t ? t.name : 'Home'; }
+
+  // How often: every day, a few times a day, or a number of days each week.
+  const FREQS = [
+    { id: 'daily', label: 'Every day', kind: 'daily', n: 1 },
+    { id: 'day2', label: '2 times a day', kind: 'perDay', n: 2 },
+    { id: 'day3', label: '3 times a day', kind: 'perDay', n: 3 },
+    { id: 'week1', label: 'Once a week', kind: 'perWeek', n: 1 },
+    { id: 'week2', label: '2 times a week', kind: 'perWeek', n: 2 },
+    { id: 'week3', label: '3 times a week', kind: 'perWeek', n: 3 },
+    { id: 'week4', label: '4 times a week', kind: 'perWeek', n: 4 },
+    { id: 'week5', label: '5 times a week', kind: 'perWeek', n: 5 },
+    { id: 'week6', label: '6 times a week', kind: 'perWeek', n: 6 }
+  ];
+  const MIN_GAP_MS = 3 * 60 * 60 * 1000; // ticks of a several-times-a-day habit must be 3 hours apart
+  function freqOf(h) {
+    const f = h && h.freq;
+    if (!f || !f.kind) return FREQS[0];
+    return FREQS.find(x => x.kind === f.kind && x.n === f.n) || FREQS[0];
+  }
+  function ticksNeeded(h) { const f = freqOf(h); return f.kind === 'perDay' ? f.n : 1; }
+  function habitById(id) { return habits.find(h => h.id === id); }
+  function durationText(h) {
+    const m = Number(h && h.minutes);
+    if (!(m > 0)) return '';
+    return 'at least ' + (m >= 60 && m % 60 === 0 ? `${m / 60} ${m === 60 ? 'hour' : 'hours'}` : `${m} min`);
+  }
 
   // ---------- State ----------
   let habits = [];            // [{id, name, icon, room, activity, coins, order, hidden}]
@@ -93,6 +150,11 @@
     const [y, m, d] = dateStr.split('-').map(Number);
     return new Date(y, m - 1, d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
   }
+  // Sets a to-do done/not done from outside the to-do list. A counted to-do ("Workout x2") is fully done or steps back to need-1.
+  function setTodoDone(it, done) {
+    it.done = !!done;
+    if (it.need > 1) it.got = done ? it.need : Math.max(0, it.need - 1);
+  }
   function esc(s) {
     return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
@@ -112,14 +174,49 @@
   }
 
   // ---------- Rules: streaks and coins (pure, so they can be tested) ----------
-  function isDone(habitId, dateStr) { return !!(logs[dateStr] && logs[dateStr][habitId]); }
+  function logEntry(habitId, dateStr) { return logs[dateStr] && logs[dateStr][habitId]; }
+  // Ticks recorded for a habit on a day (older records have no count: one tick).
+  function ticksOn(habitId, dateStr) {
+    const e = logEntry(habitId, dateStr);
+    if (!e) return 0;
+    return typeof e.n === 'number' ? e.n : 1;
+  }
+  // Is the day complete? (every tick of a several-times-a-day habit done)
+  function isDone(habitId, dateStr) {
+    const h = habitById(habitId);
+    return ticksOn(habitId, dateStr) >= (h ? ticksNeeded(h) : 1);
+  }
+  function weekStartOf(dateStr) {
+    const [y, m, d] = dateStr.split('-').map(Number);
+    return addDays(dateStr, -((new Date(y, m - 1, d).getDay() + 6) % 7)); // Monday
+  }
+  // A "times a week" habit: was that Monday-to-Sunday week met? null = the whole week was blocked out.
+  function weekMet(h, weekStart) {
+    const days = []; for (let i = 0; i < 7; i++) days.push(addDays(weekStart, i));
+    if (days.every(isFrozen)) return null;
+    return days.filter(d => ticksOn(h.id, d) > 0).length >= freqOf(h).n;
+  }
+  // Weeks in a row that were met, ending with the week of dateStr (that week counts only if met).
+  function weeksEndingOn(h, dateStr) {
+    const first = weekStartOf(earliestLog());
+    let wk = weekStartOf(dateStr), s = 0;
+    for (let i = 0; i < 300 && wk >= first; i++, wk = addDays(wk, -7)) {
+      const m = weekMet(h, wk);
+      if (m === null) continue;
+      if (m) s++; else break;
+    }
+    return s;
+  }
   function earliestLog() {
     const keys = Object.keys(logs);
     return keys.length ? keys.sort()[0] : todayStr();
   }
   // Days in a row ending ON dateStr. Frozen (blocked-out) days are skipped:
   // they neither add to the streak nor break it.
+  // For a "times a week" habit the streak is counted in weeks, returned as days (weeks x 7) so one rule fits all.
   function streakEndingOn(habitId, dateStr) {
+    const h = habitById(habitId);
+    if (h && freqOf(h).kind === 'perWeek') return weeksEndingOn(h, dateStr) * 7;
     const first = earliestLog();
     let s = 0, d = dateStr;
     for (let i = 0; i < 1000 && d >= first; i++, d = addDays(d, -1)) {
@@ -132,13 +229,40 @@
   // What the habit list shows: today's streak if ticked, otherwise the streak
   // that is still alive from yesterday (it only breaks once the day is over).
   function shownStreak(habitId, dateStr) {
+    const h = habitById(habitId);
+    if (h && freqOf(h).kind === 'perWeek') {
+      const wk = weekStartOf(dateStr);
+      return (weekMet(h, wk) ? weeksEndingOn(h, dateStr) : weeksEndingOn(h, addDays(wk, -1))) * 7;
+    }
     return isDone(habitId, dateStr) ? streakEndingOn(habitId, dateStr) : streakEndingOn(habitId, addDays(dateStr, -1));
   }
   function streakBonusFor(streak) { return Math.floor(streak / 7) * (settings.streakBonus || 0); }
-  function habitCoins(habit, dateStr) {
-    const streak = 1 + streakEndingOn(habit.id, addDays(dateStr, -1)); // the streak once this tick counts
-    const base = habit.coins || HABIT_COINS;
-    return Math.round(base * (1 + streakBonusFor(streak)) * (settings.coinsEarned || 1));
+  // Coins for one tick. A habit pays its day's coins once in total, split over its ticks (10 -> 5+5, or 3+3+4).
+  // A late catch-up tick (a past day) pays the plain amount, with no streak boost.
+  function habitCoins(habit, dateStr, tickIdx) {
+    const need = ticksNeeded(habit);
+    const total = habit.coins || HABIT_COINS;
+    const share = need === 1 ? total : (tickIdx === need - 1 ? total - Math.floor(total / need) * (need - 1) : Math.floor(total / need));
+    let bonus = 0;
+    if (dateStr >= todayStr()) {
+      bonus = freqOf(habit).kind === 'perWeek'
+        ? weeksEndingOn(habit, addDays(weekStartOf(dateStr), -1)) * (settings.streakBonus || 0)
+        : streakBonusFor(1 + streakEndingOn(habit.id, addDays(dateStr, -1))); // the streak once this tick counts
+    }
+    return Math.round(share * (1 + bonus) * (settings.coinsEarned || 1));
+  }
+  // What a whole day of this habit would pay.
+  function habitDayTotal(habit, dateStr) {
+    let t = 0; for (let k = 0; k < ticksNeeded(habit); k++) t += habitCoins(habit, dateStr, k); return t;
+  }
+  // Coins a habit actually paid on a day (null if none).
+  function habitPaidOn(habitId, dateStr) {
+    const rows = ledger.filter(e => e.kind === 'habit' && e.sourceId === habitId && e.date === dateStr);
+    return rows.length ? rows.reduce((s, e) => s + (Number(e.amount) || 0), 0) : null;
+  }
+  function streakLabel(h, daysEq) {
+    if (h && freqOf(h).kind === 'perWeek') { const w = Math.round(daysEq / 7); return `${w} ${w === 1 ? 'week' : 'weeks'}`; }
+    return `${daysEq} ${daysEq === 1 ? 'day' : 'days'}`;
   }
   function balance() { return ledger.reduce((sum, e) => sum + (Number(e.amount) || 0), 0); }
   // ---------- Limits: who is allowed to earn coins ----------
@@ -147,7 +271,7 @@
   function habitPay(habit, dateStr) {
     if (!payingHabitIds().includes(habit.id)) return { ok: false, why: `only your first ${MAX_PAYING_HABITS} habits earn coins` };
     if (habit.createdOn && dateStr <= habit.createdOn) return { ok: false, why: 'a new habit earns from the next day' };
-    const others = ledger.filter(e => e.kind === 'habit' && e.date === dateStr && e.sourceId !== habit.id).length;
+    const others = new Set(ledger.filter(e => e.kind === 'habit' && e.date === dateStr && e.sourceId !== habit.id).map(e => e.sourceId)).size;
     if (others >= MAX_PAYING_HABITS) return { ok: false, why: `${MAX_PAYING_HABITS} habits have already paid that day` };
     return { ok: true, why: '' };
   }
@@ -229,47 +353,84 @@
     // Fixed ids, so two devices seeding at once just write the same thing.
     DEFAULT_HABITS.forEach((h, i) => {
       batch.set(col('habits').doc(h.id), {
-        name: h.name, icon: h.icon, room: h.room, activity: h.activity,
-        coins: HABIT_COINS, order: i, hidden: false, createdAt: Date.now()
+        name: h.name, icon: h.icon, room: h.room, activity: h.activity, theme: h.theme,
+        freq: { kind: 'daily', n: 1 }, coins: HABIT_COINS, order: i, hidden: false, createdAt: Date.now()
       });
     });
     try { await batch.commit(); } catch (err) { showError(err, 'Could not set up your starter habits.'); }
   }
 
   // ---------- Actions ----------
-  function toggleHabit(habitId) { return setHabitTick(habitId, viewDate, !isDone(habitId, viewDate), 'manual'); }
+  // Tapping a habit's tick box. A once-a-day (or weekly) habit has one box; a several-times-a-day habit has
+  // one box per tick: tap the next empty one to tick, or the last ticked one to take it back.
+  function tapHabit(habitId, k) {
+    const h = habitById(habitId);
+    if (!h) return;
+    const need = ticksNeeded(h), cur = ticksOn(habitId, viewDate);
+    let delta = 0;
+    if (need === 1) delta = cur ? -1 : 1;
+    else if (k === cur) delta = 1;
+    else if (k === cur - 1) delta = -1;
+    if (delta) return changeHabitTicks(habitId, viewDate, delta, 'manual');
+  }
+  function setHabitTick(habitId, date, wantOn, source) { return changeHabitTicks(habitId, date, wantOn ? 1 : -1, source); }
 
-  // Ticks or unticks a habit for a day. Used by the habit's own box and by a to-do linked to it,
-  // so a linked pair can only ever pay once (one ledger id: habit_{id}_{date}).
-  async function setHabitTick(habitId, date, wantOn, source) {
-    const habit = habits.find(h => h.id === habitId);
+  let flashTimer = null;
+  function flash(text) {
+    alertMsg = text; renderAlert();
+    clearTimeout(flashTimer);
+    flashTimer = setTimeout(() => { if (alertMsg === text) { alertMsg = ''; renderAlert(); } }, 6000);
+  }
+  function timeText(ms) { return new Date(ms).toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true }).replace(/^0/, '').toUpperCase(); }
+  function habitLedgerId(habit, date, k) {
+    return ticksNeeded(habit) === 1 ? `habit_${habit.id}_${date}` : `habit_${habit.id}_${date}_${k}`;
+  }
+
+  // Adds (delta +1) or removes (delta -1) one tick of a habit on a day. Used by the habit's own boxes and by a
+  // to-do linked to it, so a linked pair can only ever pay once. The coin entry has its own fixed id per tick.
+  async function changeHabitTicks(habitId, date, delta, source) {
+    const habit = habitById(habitId);
     if (!habit || pending.has('h:' + habitId)) return;
-    const wasOn = isDone(habitId, date);
-    if (wasOn === wantOn) return;
-    const ledgerRef = col('ledger').doc(`habit_${habitId}_${date}`);
+    if (habit.createdOn && date < habit.createdOn) { flash(`${habit.name} didn't exist yet on that day.`); return; }
+    const need = ticksNeeded(habit);
+    const cur = ticksOn(habitId, date);
+    const nextN = Math.max(0, Math.min(need, cur + delta));
+    if (nextN === cur) return;
+    const entry = logEntry(habitId, date) || {};
+    const ats = Array.isArray(entry.ats) ? entry.ats.slice(0, cur) : (cur ? [entry.at || Date.now()] : []);
+    // A several-times-a-day habit: today's ticks must be at least 3 hours apart.
+    if (delta > 0 && need > 1 && date === todayStr() && cur > 0) {
+      const last = ats[cur - 1];
+      if (last && Date.now() - last < MIN_GAP_MS) { flash(`${habit.name}: the next tick opens at ${timeText(last + MIN_GAP_MS)} (ticks are 3 hours apart).`); return; }
+    }
     const logRef = col('habitLogs').doc(date);
     const batch = db.batch();
-    let paid = true;
-    if (wantOn) {
+    if (delta > 0) {
       const pay = habitPay(habit, date);
-      paid = pay.ok;
-      batch.set(logRef, { habits: { [habitId]: { source: source || 'manual', at: Date.now() } } }, { merge: true });
-      if (pay.ok) batch.set(ledgerRef, { amount: Math.min(200, habitCoins(habit, date)), reason: `${habit.name} habit`, kind: 'habit', date, dayNum: dayNum(date), sourceId: habitId, at: Date.now() });
-      else setStatus(`${habit.name} ticked, but no coins: ${pay.why}.`);
+      ats.push(Date.now());
+      batch.set(logRef, { habits: { [habitId]: { source: source || 'manual', at: entry.at || Date.now(), n: nextN, ats } } }, { merge: true });
+      if (pay.ok) {
+        batch.set(col('ledger').doc(habitLedgerId(habit, date, nextN)), {
+          amount: Math.min(200, habitCoins(habit, date, nextN - 1)),
+          reason: need > 1 ? `${habit.name} habit (${nextN} of ${need})` : `${habit.name} habit`,
+          kind: 'habit', date, dayNum: dayNum(date), sourceId: habitId, at: Date.now()
+        });
+      } else setStatus(`${habit.name} ticked, but no coins: ${pay.why}.`);
     } else {
-      batch.set(logRef, { habits: { [habitId]: firebase.firestore.FieldValue.delete() } }, { merge: true });
-      batch.delete(ledgerRef);
+      ats.pop();
+      if (nextN === 0) batch.set(logRef, { habits: { [habitId]: firebase.firestore.FieldValue.delete() } }, { merge: true });
+      else batch.set(logRef, { habits: { [habitId]: { n: nextN, ats } } }, { merge: true });
+      batch.delete(col('ledger').doc(habitLedgerId(habit, date, cur)));
     }
     pending.add('h:' + habitId);
     renderHabits();
     try {
       await batch.commit();
       // A habit that has to-dos linked to it ticks them too (only reads the day if a link was ever made).
-      if (source !== 'todo' && habit.linked) await syncTodosFromHabit(habitId, date, wantOn);
+      if (source !== 'todo' && habit.linked && need === 1) await syncTodosFromHabit(habitId, date, delta > 0);
     }
     catch (err) { showError(err, 'Could not save that tick. Please try again.'); }
     finally { pending.delete('h:' + habitId); renderHabits(); }
-    return paid;
   }
 
   // Ticks/unticks the to-dos linked to a habit on one day.
@@ -279,7 +440,7 @@
     if (onScreen) {
       const hit = checklist.filter(match);
       if (!hit.length) return;
-      hit.forEach(it => { it.done = done; });
+      hit.forEach(it => setTodoDone(it, done));
       renderChecklist();
       await saveDay();
       for (const it of hit) await syncStepFromTodo(it);
@@ -291,7 +452,7 @@
       if (window.TaskRepeats) TaskRepeats.apply(date, data.checklist);
       const hit = data.checklist.filter(match);
       if (!hit.length) return;
-      hit.forEach(it => { it.done = done; });
+      hit.forEach(it => setTodoDone(it, done));
       await dbSet('day:' + date, JSON.stringify(data));
       for (const it of hit) await syncStepFromTodo(it);
     }
@@ -460,7 +621,7 @@
     renderGoals();
     try {
       if (s.task) {
-        const item = await modifyTodo(s.task.date, s.task.taskId, it => { it.done = s.done; });
+        const item = await modifyTodo(s.task.date, s.task.taskId, it => setTodoDone(it, s.done));
         if (item && item.habitLink) await setHabitTick(item.habitLink.habitId, s.task.date, s.done, 'todo');
         else if (item) await taskLedgerWrite(s.task.date, s.task.taskId, item.text, s.done);
         else s.task = null; // the to-do was deleted meanwhile
@@ -570,7 +731,7 @@
       if (!step) { linkPanel.error = 'That step no longer exists.'; renderChecklist(); return; }
       step.task = { date, taskId: item.id };
       if (step.done && !item.done) {   // the step was already done: tick the to-do to match
-        item.done = true;
+        setTodoDone(item, true);
         await taskLedgerWrite(date, item.id, item.text, true);
       }
       step.done = !!item.done; step.doneOn = step.done ? (step.doneOn || date) : null;
@@ -622,7 +783,7 @@
   let habitPanel = null; // { idx, habitId, error }
   function guessHabit(text) {
     const words = String(text || '').toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length >= 3);
-    const vis = habits.filter(h => !h.hidden);
+    const vis = habits.filter(h => !h.hidden && ticksNeeded(h) === 1);
     return vis.find(h => words.some(w => `${h.name} ${h.activity || ''}`.toLowerCase().includes(w))) || vis[0] || null;
   }
   function openHabitPanel(idx) {
@@ -635,9 +796,9 @@
   }
   function habitPanelHtml() {
     const item = checklist[habitPanel.idx];
-    const vis = habits.filter(h => !h.hidden);
+    const vis = habits.filter(h => !h.hidden && ticksNeeded(h) === 1);
     if (!vis.length) {
-      return `<div class="repeat-panel goal-panel"><span>Your habits are still loading, or you have none yet.</span>
+      return `<div class="repeat-panel goal-panel"><span>No habit to link to yet. Habits you do 2 or 3 times a day can't be linked to a to-do.</span>
         <div class="rp-actions"><button type="button" class="secondary" data-hl="cancel">Close</button></div></div>`;
     }
     const opts = vis.map(h => `<option value="${esc(h.id)}" ${h.id === habitPanel.habitId ? 'selected' : ''}>${esc(h.icon)} ${esc(h.name)}</option>`).join('');
@@ -721,7 +882,8 @@
   async function saveHabitEdits() {
     const errEl = $('trkHabitError');
     const list = editingHabits;
-    if (list.some(h => !h.name.trim())) { errEl.textContent = 'Every habit needs a name.'; return; }
+    if (list.some(h => !h.name.trim())) { errEl.textContent = 'Every habit needs an activity name.'; return; }
+    if (list.some(h => h.durNum !== '' && !(Number(h.durNum) >= 0))) { errEl.textContent = 'How long should be a number, or left empty.'; return; }
     const batch = db.batch();
     list.forEach((h, i) => {
       const data = {
@@ -730,6 +892,12 @@
         order: i, hidden: !!h.hidden, createdAt: h.createdAt || Date.now()
       };
       if (h.createdOn) data.createdOn = h.createdOn; // new habits earn from the next day
+      const f = FREQS.find(x => x.id === h.freqId) || FREQS[0];
+      data.freq = { kind: f.kind, n: f.n };
+      const mins = Number(h.durNum) * (h.durUnit === 'hours' ? 60 : 1);
+      data.minutes = h.durNum !== '' && mins > 0 ? Math.round(mins) : null;
+      data.theme = h.theme || suggestTheme(h.name, h.icon);
+      data.themeManual = !!h.themeManual;
       batch.set(col('habits').doc(h.id), data, { merge: true });
     });
     try {
@@ -740,6 +908,49 @@
   }
 
   // ---------- Tasks page: reads the to-do list for the day shown ----------
+  // One tap on a to-do's box. A counted to-do ("Workout x2") only ticks (and pays) on its last tap.
+  function tapTodo(it) {
+    const was = !!it.done;
+    if (it.need > 1) {
+      if (!it.done) { it.got = (it.got || 0) + 1; if (it.got >= it.need) it.done = true; }
+      else { it.done = false; it.got = it.need - 1; }
+    } else it.done = !it.done;
+    if (!it.id) it.id = 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    return was !== !!it.done;
+  }
+  async function tickTaskFromTab(i) {
+    const date = viewDate;
+    const shown = tasksForDate.items[i];
+    if (!shown || tasksForDate.date !== date) return;
+    const key = 't:' + (shown.id || i);
+    if (pending.has(key)) return;
+    pending.add(key);
+    try {
+      const onScreen = typeof currentDateStr === 'function' && currentDateStr() === date && typeof checklist !== 'undefined';
+      let item;
+      if (onScreen) {
+        // Find it in the list the timetable is showing right now (the list can be replaced after a save).
+        item = (shown.id ? checklist.find(x => x.id === shown.id) : null) || (checklist[shown.__i] && checklist[shown.__i].text === shown.text ? checklist[shown.__i] : null);
+        if (!item) return;
+        const changed = tapTodo(item);
+        renderChecklist();
+        await saveDay();
+        if (changed) await onTaskToggle(date, item);
+      } else {
+        const r = await dbGet('day:' + date);
+        const data = (r && r.value) ? JSON.parse(r.value) : null;
+        if (!data) return;
+        data.checklist = data.checklist || [];
+        if (window.TaskRepeats) TaskRepeats.apply(date, data.checklist);
+        item = (shown.id ? data.checklist.find(x => x.id === shown.id) : null) || data.checklist[shown.__i];
+        if (!item) return;
+        const changed = tapTodo(item);
+        await dbSet('day:' + date, JSON.stringify(data));
+        if (changed) await onTaskToggle(date, item);
+      }
+    } catch (err) { showError(err, 'Could not tick that to-do.'); }
+    finally { pending.delete(key); tasksForDate.date = null; renderTasks(); }
+  }
   async function loadTasksFor(dateStr) {
     let items = null;
     // The day on screen in the timetable is already in memory.
@@ -752,6 +963,7 @@
       } catch (err) { items = []; }
       if (window.TaskRepeats) TaskRepeats.apply(dateStr, items);
     }
+    items.forEach((it, n) => { if (it && typeof it === 'object') Object.defineProperty(it, '__i', { value: n, enumerable: false, configurable: true }); });
     tasksForDate = { date: dateStr, items: items.filter(it => it.status !== 'rescheduled') };
     renderTasks();
   }
@@ -835,25 +1047,45 @@
     const minDate = addDays(today, -DAYS_BACK);
     const frozen = isFrozen(viewDate);
     const rows = habits.filter(h => !h.hidden).map(h => {
+      const f = freqOf(h), need = ticksNeeded(h);
+      const cur = ticksOn(h.id, viewDate);
       const on = isDone(h.id, viewDate);
       const streak = shownStreak(h.id, viewDate);
       const bonusPct = Math.round(streakBonusFor(on ? streak : streak + 1) * 100);
-      const paid = on ? ledgerAmount(`habit_${h.id}_${viewDate}`) : null;
+      const paid = habitPaidOn(h.id, viewDate);
       const pay = habitPay(h, viewDate);
       const noCoinsText = (pay.why || '').startsWith('a new habit') ? 'from tomorrow' : 'no coins';
       // ticked: what it paid (or "no coins" if the limits stopped it); not yet: what it would pay
-      const coinsLabel = on ? (paid != null ? '+' + paid : (pay.ok ? '+' + habitCoins(h, viewDate) : noCoinsText))
-                            : (pay.ok ? String(habitCoins(h, viewDate)) : noCoinsText);
-      const streakText = streak > 0 ? `🔥 ${streak} ${streak === 1 ? 'day' : 'days'}${bonusPct ? ` · +${bonusPct}% coins` : ''}` : 'No streak yet';
+      const coinsLabel = cur > 0 ? (paid != null ? '+' + paid : (pay.ok ? '+' + habitCoins(h, viewDate, cur - 1) : noCoinsText))
+                                 : (pay.ok ? String(habitDayTotal(h, viewDate)) : noCoinsText);
+      const streakText = streak > 0 ? `🔥 ${streakLabel(h, streak)}${bonusPct ? ` · +${bonusPct}% coins` : ''}` : 'No streak yet';
+      const weekDone = f.kind === 'perWeek' ? datesIn(weekStartOf(viewDate), addDays(weekStartOf(viewDate), 6)).filter(d => ticksOn(h.id, d) > 0).length : 0;
+      let gap = '';
+      if (need > 1 && cur > 0 && cur < need && viewDate === todayStr()) {
+        const e = logEntry(h.id, viewDate), last = e && Array.isArray(e.ats) ? e.ats[cur - 1] : 0;
+        if (last && Date.now() - last < MIN_GAP_MS) gap = `next from ${timeText(last + MIN_GAP_MS)}`;
+      }
+      const meta = [durationText(h), f.kind === 'daily' ? 'every day' : f.label.toLowerCase(),
+        f.kind === 'perWeek' ? `${weekDone} of ${f.n} this week` : '', need > 1 ? `${cur} of ${need} today` : '', gap, streakText].filter(Boolean).join(' · ');
       const busy = pending.has('h:' + h.id);
+      const tooEarly = !!(h.createdOn && viewDate < h.createdOn);
+      const theme = habitTheme(h);
+      let boxes;
+      if (need === 1) {
+        boxes = `<button type="button" class="trk-tick${on ? ' on' : ''}" data-act="tick" data-id="${esc(h.id)}" data-k="0" aria-pressed="${on}" aria-label="${on ? 'Untick' : 'Tick'} ${esc(h.name)}" ${busy || tooEarly ? 'disabled' : ''}>
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>`;
+      } else {
+        boxes = '<span class="trk-ticks">' + Array.from({ length: need }, (_, k) => `<button type="button" class="trk-tick mini${k < cur ? ' on' : ''}" data-act="tick" data-id="${esc(h.id)}" data-k="${k}" aria-pressed="${k < cur}" aria-label="Tick ${k + 1} of ${need} for ${esc(h.name)}" ${busy || tooEarly ? 'disabled' : ''}>
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>`).join('') + '</span>';
+      }
       return `
         <li class="trk-habit">
           <span class="trk-habit-icon" aria-hidden="true">${esc(h.icon)}</span>
-          <div class="trk-habit-text"><span class="trk-habit-name">${esc(h.name)}</span><span class="trk-sub">${streakText}</span></div>
-          <span class="trk-coins${on ? ' on' : ''}" ${pay.ok ? '' : `title="${esc(pay.why)}"`}>${coinsLabel}</span>
-          <button type="button" class="trk-tick${on ? ' on' : ''}" data-act="tick" data-id="${esc(h.id)}" aria-pressed="${on}" aria-label="${on ? 'Untick' : 'Tick'} ${esc(h.name)}" ${busy ? 'disabled' : ''}>
-            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
+          <div class="trk-habit-text"><span class="trk-habit-name">${esc(h.name)} <span class="trk-theme t-${theme}">${esc(themeName(theme))}</span></span><span class="trk-sub">${esc(meta)}</span></div>
+          <span class="trk-coins${cur > 0 ? ' on' : ''}" ${pay.ok ? '' : `title="${esc(pay.why)}"`}>${coinsLabel}</span>
+          ${boxes}
         </li>`;
     }).join('');
     el.innerHTML = `
@@ -901,13 +1133,34 @@
 
   function ledgerAmount(id) { const e = ledger.find(x => x.id === id); return e ? e.amount : null; }
 
+  // A working copy of a habit for the Edit form (duration shown as a number plus min/hours).
+  function editCopy(h) {
+    const c = Object.assign({}, h);
+    const m = Number(h.minutes);
+    if (m > 0) { c.durUnit = (m >= 60 && m % 60 === 0) ? 'hours' : 'min'; c.durNum = String(c.durUnit === 'hours' ? m / 60 : m); }
+    else { c.durUnit = 'min'; c.durNum = ''; }
+    c.freqId = freqOf(h).id;
+    c.theme = habitTheme(h);
+    return c;
+  }
   function habitEditHtml() {
-    const roomOpts = (sel) => ROOMS.map(r => `<option value="${r.id}" ${r.id === sel ? 'selected' : ''}>${esc(r.name)}</option>`).join('');
+    const freqOpts = (sel) => FREQS.map(f => `<option value="${f.id}" ${f.id === sel ? 'selected' : ''}>${esc(f.label)}</option>`).join('');
+    const themeOpts = (sel) => THEMES.map(t => `<option value="${t.id}" ${t.id === sel ? 'selected' : ''}>${esc(t.name)}</option>`).join('');
     const rows = editingHabits.map((h, i) => `
-      <li class="trk-edit-row${h.hidden ? ' hidden-habit' : ''}">
-        <input class="trk-edit-icon" data-field="icon" data-i="${i}" value="${esc(h.icon)}" aria-label="Icon for ${esc(h.name)}" maxlength="8">
-        <input class="trk-edit-name" data-field="name" data-i="${i}" value="${esc(h.name)}" aria-label="Habit name">
-        <select data-field="room" data-i="${i}" aria-label="Room in the doll house">${roomOpts(h.room)}</select>
+      <li class="trk-edit-row${h.hidden ? ' hidden-habit' : ''}" data-row="${i}">
+        <div class="trk-edit-top">
+          <input class="trk-edit-icon" data-field="icon" data-i="${i}" value="${esc(h.icon)}" aria-label="Icon for ${esc(h.name)}" maxlength="8">
+          <input class="trk-edit-name" data-field="name" data-i="${i}" value="${esc(h.name)}" placeholder="Activity, e.g. Walk" aria-label="Activity name">
+        </div>
+        <div class="trk-edit-grid">
+          <label>How long <span class="trk-sub">(optional)</span>
+            <span class="trk-edit-dur"><input type="number" min="0" max="999" inputmode="numeric" data-field="durNum" data-i="${i}" value="${esc(h.durNum)}" placeholder="at least" aria-label="How long, at least">
+            <select data-field="durUnit" data-i="${i}" aria-label="Minutes or hours"><option value="min" ${h.durUnit === 'min' ? 'selected' : ''}>min</option><option value="hours" ${h.durUnit === 'hours' ? 'selected' : ''}>hours</option></select></span></label>
+          <label>How often
+            <select data-field="freqId" data-i="${i}">${freqOpts(h.freqId)}</select></label>
+          <label>Theme <span class="trk-sub" id="trkThemeHint${i}">${h.themeManual ? '' : '(suggested)'}</span>
+            <select data-field="theme" data-i="${i}">${themeOpts(h.theme)}</select></label>
+        </div>
         <div class="trk-edit-actions">
           <button type="button" data-act="hmove" data-i="${i}" data-step="-1" aria-label="Move up" ${i === 0 ? 'disabled' : ''}>&#8593;</button>
           <button type="button" data-act="hmove" data-i="${i}" data-step="1" aria-label="Move down" ${i === editingHabits.length - 1 ? 'disabled' : ''}>&#8595;</button>
@@ -916,7 +1169,7 @@
       </li>`).join('');
     return `
       <div class="trk-head"><h2>Edit habits</h2></div>
-      <p class="trk-note">Hiding a habit keeps its history and coins. The room is where your avatar does it in the doll house. Only your first ${MAX_PAYING_HABITS} visible habits earn coins, and a new habit earns from the next day.</p>
+      <p class="trk-note">Hiding a habit keeps its history and coins. The theme is suggested from the name and icon, and you can change it. A habit you do 2 or 3 times a day counts for the day once every tick is done, and its coins are shared across the ticks. Only your first ${MAX_PAYING_HABITS} visible habits earn coins, and a new habit earns from the next day.</p>
       <ul class="trk-list">${rows}</ul>
       <button type="button" class="trk-btn-outline trk-wide" data-act="hadd">+ Add habit</button>
       <p class="trk-error" id="trkHabitError"></p>
@@ -930,21 +1183,25 @@
     const el = $('trkTasksPage'); if (!el) return;
     if (tasksForDate.date !== viewDate) { tasksForDate = { date: viewDate, items: [] }; loadTasksFor(viewDate); }
     const items = tasksForDate.items;
-    const rows = items.map(it => {
+    const rows = items.map((it, i) => {
       const paid = it.id ? ledgerAmount(`task_${viewDate}_${it.id}`) : null;
       let tag = 'not yet';
-      if (it.done && it.habitLink) { const a = ledgerAmount(`habit_${it.habitLink.habitId}_${viewDate}`); tag = a != null ? '+' + a + ' · habit' : 'habit ticked'; }
+      if (it.done && it.habitLink) { const a = habitPaidOn(it.habitLink.habitId, viewDate); tag = a != null ? '+' + a + ' · habit' : 'habit ticked'; }
       else if (it.done) tag = paid != null ? '+' + paid : (taskPay(viewDate, it.id).ok ? '+' + TASK_COINS : 'no coins');
+      const counted = it.need > 1;
+      const partial = counted && !it.done && it.got > 0;
+      const badge = counted ? ` <span class="count-badge">${it.done ? it.need : (it.got || 0)}/${it.need}</span>` : '';
+      const box = it.done ? '<svg width="14" height="14" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>' : (partial ? it.got : '');
       return `
-        <li class="trk-task${it.done ? ' done' : ''}">
-          <span class="trk-box${it.done ? ' on' : ''}" aria-hidden="true">${it.done ? '<svg width="14" height="14" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>' : ''}</span>
-          <span class="trk-task-text">${esc(it.text)}${it.repeatId ? ' <span aria-label="repeating">🔁</span>' : ''}</span>
+        <li class="trk-task${it.done || partial ? ' done' : ''}">
+          <button type="button" class="trk-box${it.done ? ' on' : ''}${partial ? ' part' : ''}" data-act="ttick" data-i="${i}" aria-pressed="${!!it.done}" aria-label="${it.done ? 'Untick' : 'Tick'} ${esc(it.text)}" ${pending.has('t:' + (it.id || i)) ? 'disabled' : ''}>${box}</button>
+          <span class="trk-task-text">${esc(it.text)}${badge}${it.repeatId ? ' <span aria-label="repeating">🔁</span>' : ''}</span>
           <span class="trk-coins${it.done ? ' on' : ''}">${tag}</span>
         </li>`;
     }).join('');
     el.innerHTML = `
       <div class="trk-head"><h2>Tasks</h2><span class="trk-sub">${esc(prettyDay(viewDate))}</span></div>
-      <p class="trk-note">From your timetable's to-do list. Tick them there, ${TASK_COINS} coins each (today or the last ${DAYS_BACK} days, up to ${MAX_PAID_TODOS_PER_DAY} a day). A to-do linked to a habit pays the habit's coins instead, once.</p>
+      <p class="trk-note">Tick them here or in the timetable. Ticking on either side ticks both, and coins are paid once: ${TASK_COINS} each (today or the last ${DAYS_BACK} days, up to ${MAX_PAID_TODOS_PER_DAY} a day). A to-do linked to a habit pays the habit's coins instead.</p>
       <ul class="trk-list">${rows || '<li class="trk-empty">No to-dos on this day.</li>'}</ul>`;
   }
 
@@ -1059,14 +1316,19 @@
     return { start: toStr(first), end: toStr(last) };
   }
   function datesIn(start, end) { const out = []; for (let d = start; d <= end; d = addDays(d, 1)) out.push(d); return out; }
+  // How many ticked days a habit could have in these days: every counted day, or (for "N days a week") about N a week.
+  function habPossible(h, counted) {
+    const f = freqOf(h);
+    return f.kind === 'perWeek' ? Math.min(counted, Math.ceil(f.n * counted / 7)) : counted;
+  }
+  function habDoneIn(h, days) { return days.filter(d => isDone(h.id, d)).length; }
   function periodStats(range) {
     const today = todayStr();
     const days = datesIn(range.start, range.end < today ? range.end : today);
     const vis = habits.filter(h => !h.hidden);
-    let done = 0;
-    days.forEach(d => vis.forEach(h => { if (isDone(h.id, d)) done++; }));
     const counted = days.filter(d => !isFrozen(d)).length;
-    const possible = vis.length * counted;
+    let done = 0, possible = 0;
+    vis.forEach(h => { const p = habPossible(h, counted); done += Math.min(habDoneIn(h, days), p); possible += p; });
     const inRange = ledger.filter(e => e.date >= range.start && e.date <= range.end);
     const coins = inRange.filter(e => e.amount > 0).reduce((s, e) => s + e.amount, 0);
     const todos = inRange.filter(e => e.kind === 'task').length;
@@ -1105,6 +1367,17 @@
   function bestStreakEver(habitId) {
     const keys = Object.keys(logs).sort();
     if (!keys.length) return 0;
+    const h = habitById(habitId);
+    if (h && freqOf(h).kind === 'perWeek') {
+      let best = 0, run = 0;
+      for (let wk = weekStartOf(keys[0]); wk <= todayStr(); wk = addDays(wk, 7)) {
+        const m = weekMet(h, wk);
+        if (m === null) continue;
+        if (m) { run++; best = Math.max(best, run); }
+        else if (addDays(wk, 6) < todayStr()) run = 0;   // the current week isn't over yet
+      }
+      return best * 7;
+    }
     let best = 0, run = 0;
     for (let d = keys[0]; d <= todayStr(); d = addDays(d, 1)) {
       if (isDone(habitId, d)) { run++; best = Math.max(best, run); }
@@ -1161,20 +1434,22 @@
     if (short) {
       habitRows = vis.map(h => {
         const cells = allDays.map(d => {
-          const st = d > today ? 'future' : (isDone(h.id, d) ? 'on' : (isFrozen(d) ? 'frozen' : 'off'));
-          return `<span class="trk-cell ${st}" title="${esc(h.name)}, ${esc(shortDay(d))}: ${st === 'on' ? 'done' : st === 'future' ? 'coming up' : st === 'frozen' ? 'blocked out' : 'not done'}"></span>`;
+          const st = d > today ? 'future' : (isDone(h.id, d) ? 'on' : (isFrozen(d) ? 'frozen' : (freqOf(h).kind === 'perWeek' ? 'free' : 'off')));
+          return `<span class="trk-cell ${st}" title="${esc(h.name)}, ${esc(shortDay(d))}: ${st === 'on' ? 'done' : st === 'future' ? 'coming up' : st === 'frozen' ? 'blocked out' : st === 'free' ? 'not needed (days a week habit)' : 'not done'}"></span>`;
         }).join('');
-        const n = now.days.filter(d => isDone(h.id, d)).length;
-        return `<div class="trk-grid-row"><span class="trk-grid-icon" aria-hidden="true">${esc(h.icon)}</span><span class="trk-grid-name">${esc(h.name)}</span><span class="trk-cells">${cells}</span><b>${n}/${elapsed}</b></div>`;
+        const poss = habPossible(h, now.days.filter(d => !isFrozen(d)).length);
+        const n = Math.min(habDoneIn(h, now.days), poss);
+        return `<div class="trk-grid-row"><span class="trk-grid-icon" aria-hidden="true">${esc(h.icon)}</span><span class="trk-grid-name">${esc(h.name)}</span><span class="trk-cells">${cells}</span><b>${n}/${poss}</b></div>`;
       }).join('');
       const dayHead = allDays.map(d => { const [y, m, dd] = d.split('-').map(Number); return `<span>${['S', 'M', 'T', 'W', 'T', 'F', 'S'][new Date(y, m - 1, dd).getDay()]}</span>`; }).join('');
       habitRows = `<div class="trk-grid-row trk-grid-head"><span class="trk-grid-icon"></span><span class="trk-grid-name"></span><span class="trk-cells">${dayHead}</span><b></b></div>` + habitRows +
         `<div class="trk-legend"><span><i class="trk-cell on"></i>Done</span><span><i class="trk-cell off"></i>Missed</span><span><i class="trk-cell frozen"></i>Blocked out</span><span><i class="trk-cell future"></i>Coming up</span></div>`;
     } else {
       habitRows = vis.map(h => {
-        const n = now.days.filter(d => isDone(h.id, d)).length;
-        const pct = elapsed ? Math.round(n / elapsed * 100) : 0;
-        return `<div class="trk-grid-row"><span class="trk-grid-icon" aria-hidden="true">${esc(h.icon)}</span><span class="trk-grid-name">${esc(h.name)}</span><div class="trk-bar"><span style="width:${pct}%"></span></div><b>${n}/${elapsed}</b></div>`;
+        const poss = habPossible(h, now.days.filter(d => !isFrozen(d)).length);
+        const n = Math.min(habDoneIn(h, now.days), poss);
+        const pct = poss ? Math.round(n / poss * 100) : 0;
+        return `<div class="trk-grid-row"><span class="trk-grid-icon" aria-hidden="true">${esc(h.icon)}</span><span class="trk-grid-name">${esc(h.name)}</span><div class="trk-bar"><span style="width:${pct}%"></span></div><b>${n}/${poss}</b></div>`;
       }).join('');
     }
 
@@ -1185,8 +1460,10 @@
       if (!longestNow || s > longestNow.n) longestNow = { h, n: s };
       const b = bestStreakEver(h.id);
       if (!bestEver || b > bestEver.n) bestEver = { h, n: b };
-      const c = now.days.filter(d => isDone(h.id, d)).length;
-      if (!nudge || c < nudge.n) nudge = { h, n: c };
+      const poss = habPossible(h, now.days.filter(d => !isFrozen(d)).length);
+      const c = habDoneIn(h, now.days);
+      const ratio = poss ? c / poss : 1;
+      if (!nudge || ratio < nudge.r) nudge = { h, n: c, r: ratio };
     });
 
     // Goals
@@ -1229,8 +1506,8 @@
         <p class="trk-note">Today's bar is lighter because the day isn't over.</p></section>
       <section class="trk-card"><h3>Habits this ${unit}</h3>${habitRows || '<p class="trk-note">No habits yet.</p>'}</section>
       <section class="trk-card"><h3>Streaks</h3>
-        ${longestNow ? `<div class="trk-line"><span>🔥 Longest now: ${esc(longestNow.h.name)}</span><b>${longestNow.n} ${longestNow.n === 1 ? 'day' : 'days'}</b></div>` : ''}
-        ${bestEver ? `<div class="trk-line"><span>🏆 Best ever: ${esc(bestEver.h.name)}</span><b>${bestEver.n} ${bestEver.n === 1 ? 'day' : 'days'}</b></div>` : ''}
+        ${longestNow ? `<div class="trk-line"><span>🔥 Longest now: ${esc(longestNow.h.name)}</span><b>${streakLabel(longestNow.h, longestNow.n)}</b></div>` : ''}
+        ${bestEver ? `<div class="trk-line"><span>🏆 Best ever: ${esc(bestEver.h.name)}</span><b>${streakLabel(bestEver.h, bestEver.n)}</b></div>` : ''}
         ${nudge ? `<div class="trk-line"><span>💤 Needs a nudge: ${esc(nudge.h.name)}</span><b>${nudge.n} ${nudge.n === 1 ? 'day' : 'days'} this ${unit}</b></div>` : ''}</section>
       <section class="trk-card trk-fit"><div class="trk-head"><h3>Fitness</h3><span class="trk-pill-gold">Garmin, January</span></div>
         <div class="trk-fit-row"><div><b>${moveDays} of ${elapsed}</b><span>days you exercised</span></div><div><b class="dim">-- min</b><span>active</span></div><div><b class="dim">-- h</b><span>sleep a night</span></div></div>
@@ -1284,7 +1561,7 @@
     if (!b || b.disabled) return;
     const act = b.dataset.act;
     if (act === 'page') goToPage(Number(b.dataset.page));
-    else if (act === 'tick') toggleHabit(b.dataset.id);
+    else if (act === 'tick') tapHabit(b.dataset.id, Number(b.dataset.k || 0));
     else if (act === 'day') {
       const next = addDays(viewDate, Number(b.dataset.step));
       if (next > todayStr() || next < addDays(todayStr(), -DAYS_BACK)) return;
@@ -1293,11 +1570,12 @@
     else if (act === 'pickday') { pickOpen = !pickOpen; pickMonth = null; renderHabits(); }
     else if (act === 'pickmonth') { pickMonth = b.dataset.ym; renderHabits(); }
     else if (act === 'pickgo') { viewDate = b.dataset.date; pickOpen = false; pickMonth = null; renderHabits(); renderTasks(); }
-    else if (act === 'edit-habits') { editingHabits = habits.map(h => Object.assign({}, h)); renderHabits(); }
+    else if (act === 'edit-habits') { editingHabits = habits.map(editCopy); renderHabits(); }
     else if (act === 'hcancel') { editingHabits = null; renderHabits(); }
     else if (act === 'hsave') saveHabitEdits();
+    else if (act === 'ttick') tickTaskFromTab(Number(b.dataset.i));
     else if (act === 'hadd') {
-      editingHabits.push({ id: 'h' + Date.now().toString(36), name: 'New habit', icon: '⭐', room: 'living', activity: '', coins: HABIT_COINS, hidden: false, createdOn: todayStr() });
+      editingHabits.push(editCopy({ id: 'h' + Date.now().toString(36), name: '', icon: '⭐', room: 'living', activity: '', coins: HABIT_COINS, hidden: false, createdOn: todayStr() }));
       renderHabits();
     }
     else if (act === 'hmove') {
@@ -1333,7 +1611,15 @@
   function onInput(e) {
     const t = e.target;
     if (!editingHabits || t.dataset.i == null || !t.dataset.field) return;
-    editingHabits[Number(t.dataset.i)][t.dataset.field] = t.value;
+    const i = Number(t.dataset.i), h = editingHabits[i], field = t.dataset.field;
+    h[field] = t.value;
+    if (field === 'theme') { h.themeManual = true; const hint = $('trkThemeHint' + i); if (hint) hint.textContent = ''; }
+    // While you type the name or pick an icon, the theme follows along until you choose one yourself.
+    if ((field === 'name' || field === 'icon') && !h.themeManual) {
+      h.theme = suggestTheme(h.name, h.icon);
+      const row = t.closest('.trk-edit-row'), sel = row && row.querySelector('select[data-field="theme"]');
+      if (sel) sel.value = h.theme;
+    }
   }
   function goToPage(i) {
     page = i; renderPills();

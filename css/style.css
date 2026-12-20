@@ -1917,3 +1917,34 @@ button{ font-family:'Inter',sans-serif; text-transform:none; letter-spacing:0; f
 .week-day-header.is-today .week-day-lunar{ color:#FFF8E6; }
 .lunar-flag{ font-weight:600; color:var(--accent); }
 .lunar-festival{ font-weight:700; color:var(--stamp); }
+
+/* Completed to-dos: collapsible section under the list */
+.check-completed{ list-style:none; margin-top:8px; padding:0; border-top:1px dashed var(--line); }
+.completed-toggle{ background:transparent; border:0; padding:10px 2px; font-family:'Inter',sans-serif; font-size:13px; font-weight:600; color:var(--muted); cursor:pointer; text-transform:none; letter-spacing:0; }
+.completed-list{ list-style:none; margin:0; padding:0; }
+
+/* HABIT CHANGES: theme tags, several ticks a day, habit editor boxes, counted to-dos, tick boxes on the Tasks tab */
+.trk-theme{ display:inline-block; font-size:11px; font-weight:600; padding:1px 8px; border-radius:999px; vertical-align:middle; margin-left:4px; background:#F6DCE4; color:#8A2D52; }
+.trk-theme.t-fitness{ background:#FBDDE8; color:#9A2A55; }
+.trk-theme.t-home{ background:#FBEBC8; color:#7A5A12; }
+.trk-theme.t-health{ background:#D9F0E4; color:#216B4A; }
+.trk-theme.t-work{ background:#E4DDF8; color:#4B3A8F; }
+.trk-theme.t-creative{ background:#FFE0CF; color:#9A4A1C; }
+.trk-theme.t-rest{ background:#DDEAF8; color:#2D5A8A; }
+.trk-ticks{ display:flex; gap:6px; flex:none; }
+.trk-tick.mini{ width:30px; height:30px; border-radius:9px; }
+.trk-edit-top{ display:flex; gap:6px; width:100%; }
+.trk-edit-grid{ display:flex; flex-direction:column; gap:8px; width:100%; }
+.trk-edit-grid label{ display:flex; flex-direction:column; gap:3px; font-size:12px; font-weight:600; color:var(--trk-muted); }
+.trk-edit-grid select{ flex:none; width:100%; }
+.trk-edit-dur{ display:flex; gap:6px; }
+.trk-edit-dur input{ flex:1; min-width:0; }
+.trk-edit-dur select{ width:90px; flex:none; }
+.trk-cell.free{ background:#FBF3F5; border:1px dotted #E3C7D0; }
+.trk-box{ padding:0; background:#fff; color:#fff; font:700 12px 'Inter',sans-serif; }
+.trk-box.on{ background:var(--trk-pink); }
+.trk-box.part{ border-color:var(--trk-gold); color:var(--trk-gold-text); background:#FFF6DC; }
+button.trk-box{ width:30px; height:30px; border-radius:9px; cursor:pointer; }
+.count-badge{ display:inline-block; font-size:11px; font-weight:700; padding:0 7px; border-radius:999px; background:#FFF1C9; color:#7A5A12; vertical-align:middle; }
+.check-item.partial .check-text{ text-decoration:line-through; opacity:0.75; }
+.check-item.partial .check-text .count-badge{ text-decoration:none; display:inline-block; }

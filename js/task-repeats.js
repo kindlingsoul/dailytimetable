@@ -76,6 +76,7 @@
       if (list.some(it => it.repeatId === r.id)) return;
       const copy = { id: `${r.id}_${dateStr}`, text: r.text, done: false, repeatId: r.id };
       if (r.habitLink) copy.habitLink = { habitId: r.habitLink.habitId }; // repeats keep their habit link
+      if (r.need > 1) { copy.need = r.need; copy.got = 0; }
       list.push(copy);
       added = true;
     });
@@ -224,7 +225,8 @@
       from: p.ruleId ? (rules.find(r => r.id === p.ruleId) || {}).from || currentDateStr() : currentDateStr(),
       until: (p.kind !== 'dates' && p.endKind === 'date') ? p.until : null,
       skip: p.ruleId ? ((rules.find(r => r.id === p.ruleId) || {}).skip || []) : [],
-      habitLink: item.habitLink ? { habitId: item.habitLink.habitId } : null
+      habitLink: item.habitLink ? { habitId: item.habitLink.habitId } : null,
+      need: item.need > 1 ? item.need : null
     };
     rules = rules.filter(r => r.id !== rule.id).concat([rule]);
     item.repeatId = rule.id;

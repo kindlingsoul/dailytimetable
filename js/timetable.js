@@ -851,8 +851,23 @@ function escapeAttr(str) {
 
 let editingCheckIdx = null;
 
+// "Workout x2" (also x3, *2, ×2, 2x, 2*) = a to-do that needs that many taps. Returns { text, need }.
+function parseTodoCount(raw) {
+  const t = String(raw).trim();
+  const m = t.match(/^(.*\S)\s+(?:[x×*]\s*([2-9])|([2-9])\s*[x×*])$/i);
+  if (!m) return { text: t, need: 0 };
+  return { text: m[1].trim(), need: Number(m[2] || m[3]) };
+}
+function todoCountBadge(item) {
+  return item.need > 1 ? ` <span class="count-badge">${item.done ? item.need : (item.got || 0)}/${item.need}</span>` : '';
+}
+
+// Ticked to-dos drop into a "Completed (n)" section under the list. Open/closed is remembered while the page is open.
+let completedOpen = false;
 function renderChecklist() {
   checkList.innerHTML = '';
+  const completedUl = document.createElement('ul');
+  completedUl.className = 'completed-list';
   checklist.forEach((item, idx) => {
     const li = document.createElement('li');
     li.dataset.idx = idx;
@@ -861,7 +876,7 @@ function renderChecklist() {
       li.innerHTML = `
         <span class="check-drag-handle-spacer"></span>
         <input type="checkbox" ${item.done ? 'checked' : ''} disabled>
-        <input type="text" class="check-edit-input" id="check-edit-${idx}" value="${escapeAttr(item.text)}">
+        <input type="text" class="check-edit-input" id="check-edit-${idx}" value="${escapeAttr(item.text + (item.need > 1 ? ' x' + item.need : ''))}">
         <div class="check-actions">
           <button class="stamp check-edit-save" data-idx="${idx}">Save</button>
           <button class="secondary check-edit-cancel" data-idx="${idx}">Cancel</button>
@@ -879,29 +894,40 @@ function renderChecklist() {
         </div>
       `;
     } else {
-      li.className = 'check-item' + (item.done ? ' done' : '');
+      li.className = 'check-item' + (item.done ? ' done' : (item.got > 0 ? ' partial' : ''));
       li.innerHTML = `
         <span class="check-drag-handle" title="Drag to reorder">&#10495;</span>
         <input type="checkbox" ${item.done ? 'checked' : ''} data-idx="${idx}">
         ${item.repeatId ? '<span class="repeat-flag" title="Repeating to-do">&#128257;</span>' : ''}
-        <span class="check-text">${item.text}</span>
+        <span class="check-text">${item.text}${todoCountBadge(item)}</span>
         <div class="check-actions">
           <button class="edit-btn" data-idx="${idx}">Edit</button>
           <button class="resched-btn" data-idx="${idx}">Reschedule</button>
           <button class="goal-link-btn" data-idx="${idx}">${item.goalLink ? 'Goal &#10003;' : 'Goal'}</button>
           <button class="habit-link-btn" data-idx="${idx}">${item.habitLink ? 'Habit &#10003;' : 'Habit'}</button>
+          <button class="repeat-open repeat-btn" data-idx="${idx}">${item.repeatId ? 'Repeat &#10003;' : 'Repeat'}</button>
           <button class="remove-btn" data-idx="${idx}">Remove</button>
         </div>
         <div class="resched-inline" id="resched-inline-${idx}" style="display:none;">
           <input type="date" id="resched-date-${idx}">
           <button class="stamp resched-confirm" data-idx="${idx}">Confirm</button>
           <button class="secondary resched-cancel" data-idx="${idx}">Cancel</button>
-          <button class="secondary repeat-open" data-idx="${idx}">${item.repeatId ? 'Repeat settings' : 'Repeat&hellip;'}</button>
         </div>
       `;
     }
-    checkList.appendChild(li);
+    const inCompleted = item.done && item.status !== 'rescheduled';
+    (inCompleted ? completedUl : checkList).appendChild(li);
   });
+  if (completedUl.children.length) {
+    const editingDone = editingCheckIdx !== null && completedUl.querySelector(`.check-item[data-idx="${editingCheckIdx}"]`);
+    const open = completedOpen || !!editingDone;
+    const section = document.createElement('li');
+    section.className = 'check-completed' + (open ? ' open' : '');
+    section.innerHTML = `<button type="button" class="completed-toggle" aria-expanded="${open}">Completed (${completedUl.children.length}) <span aria-hidden="true">${open ? '&#9662;' : '&#9656;'}</span></button>`;
+    completedUl.style.display = open ? '' : 'none';
+    section.appendChild(completedUl);
+    checkList.appendChild(section);
+  }
   if (editingCheckIdx !== null) {
     const input = document.getElementById(`check-edit-${editingCheckIdx}`);
     if (input) { input.focus(); input.select(); }
@@ -949,9 +975,14 @@ async function rescheduleItem(idx, targetDateStr) {
 function saveChecklistEdit(idx) {
   const input = document.getElementById(`check-edit-${idx}`);
   if (!input) return;
-  const text = input.value.trim();
+  const parsed = parseTodoCount(input.value);
+  const text = parsed.text;
   if (!text) { statusMsg.textContent = 'Task text can\'t be empty.'; return; }
   checklist[idx].text = text;
+  if (parsed.need !== (checklist[idx].need || 0)) {
+    if (parsed.need) { checklist[idx].need = parsed.need; checklist[idx].got = Math.min(checklist[idx].got || 0, parsed.need - 1); }
+    else { delete checklist[idx].need; delete checklist[idx].got; }
+  }
   editingCheckIdx = null;
   renderChecklist();
   scheduleAutoSave();
@@ -960,12 +991,25 @@ function saveChecklistEdit(idx) {
 checkList.addEventListener('click', (e) => {
   const idx = Number(e.target.dataset.idx);
   if (e.target.matches('input[type="checkbox"]')) {
-    checklist[idx].done = e.target.checked;
+    const it = checklist[idx];
+    if (it.need > 1) {
+      // A counted to-do: each tap is one of the set. Only the last tap ticks it (and pays); unticking steps back to need-1.
+      if (e.target.checked) {
+        it.got = (it.got || 0) + 1;
+        if (it.got < it.need) { renderChecklist(); scheduleAutoSave(); return; }
+        it.done = true;
+      } else {
+        it.done = false; it.got = it.need - 1;
+      }
+    } else it.done = e.target.checked;
     // TRACKER: give the to-do a lasting id, then pay (or take back) its 5 coins
     if (!checklist[idx].id) checklist[idx].id = 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     if (window.Tracker) Tracker.onTaskToggle(currentDateStr(), checklist[idx]);
     renderChecklist();
     scheduleAutoSave();
+  } else if (e.target.closest('.completed-toggle')) {
+    completedOpen = !completedOpen;
+    renderChecklist();
   } else if (e.target.classList.contains('remove-btn')) {
     // TRACKER: a repeating to-do asks "just this day or stop repeating"
     if (checklist[idx].repeatId && window.TaskRepeats) { TaskRepeats.askRemove(idx); return; }
@@ -1023,12 +1067,18 @@ checkList.addEventListener('pointerdown', (e) => {
 document.addEventListener('pointermove', (e) => {
   if (checklistDragIdx === null || e.pointerId !== checklistDragPointerId) return;
   e.preventDefault();
-  const others = Array.from(checkList.querySelectorAll('.check-item')).filter((row, i) => i !== checklistDragIdx);
-  let targetIdx = others.length; // default: pointer is below everything — goes to the end
+  // Only the rows in the main list can be dragged past (ticked ones live in the Completed section).
+  // Rows carry their position in the saved list (data-idx), which can skip numbers.
+  const others = Array.from(checkList.querySelectorAll(':scope > .check-item')).filter(row => Number(row.dataset.idx) !== checklistDragIdx);
+  let targetIdx;
+  let before = null;
   for (let i = 0; i < others.length; i++) {
     const rect = others[i].getBoundingClientRect();
-    if (e.clientY < rect.top + rect.height / 2) { targetIdx = i; break; }
+    if (e.clientY < rect.top + rect.height / 2) { before = Number(others[i].dataset.idx); break; }
   }
+  if (before !== null) targetIdx = before > checklistDragIdx ? before - 1 : before;
+  else if (others.length) { const last = Number(others[others.length - 1].dataset.idx); targetIdx = (last > checklistDragIdx ? last - 1 : last) + 1; }
+  else targetIdx = checklistDragIdx;
   if (targetIdx !== checklistDragIdx) {
     const [moved] = checklist.splice(checklistDragIdx, 1);
     checklist.splice(targetIdx, 0, moved);
@@ -1053,7 +1103,10 @@ document.addEventListener('pointercancel', finishChecklistDrag);
 document.getElementById('addCheckBtn').addEventListener('click', () => {
   const text = checkInput.value.trim();
   if (!text) return;
-  checklist.push({ text, done: false });
+  const parsed = parseTodoCount(text);
+  const newItem = { text: parsed.text, done: false };
+  if (parsed.need) { newItem.need = parsed.need; newItem.got = 0; }
+  checklist.push(newItem);
   checkInput.value = '';
   renderChecklist();
   scheduleAutoSave();
