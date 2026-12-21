@@ -1729,7 +1729,8 @@ button:hover{ opacity:0.85; }
 
 /* Laptop: the whole app uses more of the screen width */
 @media (min-width: 1000px){
-  .sheet{ max-width:1240px; }
+  .sheet{ max-width:min(96vw, 2200px); }
+  .week-grid-scroll{ max-height:max(600px, calc(100vh - 280px)); }
   #trkHabitsPage .trk-list{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); column-gap:28px; }
   #trkGoalsPage .trk-list{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; align-items:start; }
   #trkGoalsPage .trk-goal{ margin-bottom:0; }
