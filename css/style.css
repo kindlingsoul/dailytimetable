@@ -1740,6 +1740,20 @@ button:hover{ opacity:0.85; }
   .trk-fit-grid{ grid-template-columns:repeat(3, minmax(0, 1fr)); }
 }
 
+/* Big screens: scale the whole app up (text, buttons, grid) so it stays easy to read */
+@media (min-width: 1500px){
+  .sheet{ zoom:1.2; max-width:min(calc(96vw / 1.2), 2200px); }
+  .week-grid-scroll{ max-height:max(500px, calc((100vh - 280px) / 1.2)); }
+}
+@media (min-width: 1800px){
+  .sheet{ zoom:1.4; max-width:min(calc(96vw / 1.4), 2200px); }
+  .week-grid-scroll{ max-height:max(430px, calc((100vh - 280px) / 1.4)); }
+}
+@media (min-width: 2300px){
+  .sheet{ zoom:1.7; max-width:min(calc(96vw / 1.7), 2200px); }
+  .week-grid-scroll{ max-height:max(350px, calc((100vh - 280px) / 1.7)); }
+}
+
 /* Small calendar: tiny Chinese date under each day, public holidays in pink-red */
 .mini-cal-day{ display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1.1; }
 .mini-cal-lunar{ font-size:8px; color:var(--muted); letter-spacing:0; white-space:nowrap; overflow:hidden; max-width:100%; }
