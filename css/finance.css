@@ -51,5 +51,19 @@
 .fin .yr button.cur{background:var(--pink);color:#fff;border-color:var(--pink)}
 .fin .leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;margin:6px 0}
 .fin .leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
-.fin svg text{font-family:Inter,system-ui,sans-serif;fill:#8a7580;font-size:10px}
+.fin svg text{font-family:Inter,system-ui,sans-serif;fill:#8a7580;font-size:11px}
 @media (min-width:760px){.fin .grid{grid-template-columns:1fr 1fr;gap:0 12px}}
+/* Wide screens: use two columns so the page isn't mostly empty */
+@media (min-width:1000px){
+  .fin .finCols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 24px;align-items:start}
+  .fin .finGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 24px;align-items:start}
+  .fin .finCols .grid{grid-template-columns:1fr}
+}
+/* Purchase rows: clear divider line and light alternate shading so each purchase stands apart */
+.fin .card table tr[style*="inset 4px"] td{border-bottom:1px solid #ecc9d8}
+.fin .card table tr[style*="inset 4px"]:nth-of-type(even) td{background:#fff6f9}
+/* Phone: smaller edit and bin icons so they line up neatly */
+@media (max-width:640px){
+  .fin button[data-xdel],.fin button[data-xedit]{font-size:10px!important;padding:0 4px!important;line-height:1.5!important;margin-left:3px!important;vertical-align:middle}
+  .fin button[data-pldel],.fin button[data-pled]{font-size:11px!important;line-height:1.5!important;vertical-align:middle}
+}
