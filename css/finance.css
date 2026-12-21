@@ -67,3 +67,5 @@
   .fin button[data-xdel],.fin button[data-xedit]{font-size:10px!important;padding:0 4px!important;line-height:1.5!important;margin-left:3px!important;vertical-align:middle}
   .fin button[data-pldel],.fin button[data-pled]{font-size:11px!important;line-height:1.5!important;vertical-align:middle}
 }
+/* Planner section tools: highlight the active mode */
+.fin button[data-on]{background:var(--pink-l)!important;border-color:var(--pink)!important}
