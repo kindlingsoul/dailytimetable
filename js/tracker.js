@@ -12,6 +12,7 @@
     goals/{goalId}       name, reward, reached, reachedOn, order
     ledger/{entryId}     amount, reason, kind, date, sourceId, at
     game/settings        read only here: coinsEarned (x1) and streakBonus (0.10)
+    finance/...          the Finance tab saves here, written by finance.js (private, never in the ledger)
 
   Ledger ids are built from what earned the coins, so a tick can never pay
   twice, even from two devices:
@@ -356,6 +357,7 @@
     unsubs.forEach(u => { try { u(); } catch (e) {} });
     unsubs = [];
     habits = []; logs = {}; goals = []; ledger = []; seeded = false;
+    if (window.Finance) Finance.stop();
   }
 
   async function seedHabits() {
@@ -1006,7 +1008,10 @@
           <button type="button" role="tab" data-act="page" data-page="3">Fitness</button>
           <button type="button" role="tab" data-act="page" data-page="4">Summary</button>
           <button type="button" role="tab" data-act="page" data-page="5">Ledger</button>
+          <button type="button" role="tab" data-act="page" data-page="6">Finance</button>
+          <button type="button" class="trk-foldbtn" data-act="fold" aria-label="Fold the tab row">&#9652; Fold</button>
         </div>
+        <button type="button" class="trk-slim" id="trkSlim" data-act="unfold" aria-label="Show all tabs" style="display:none;"><span id="trkSlimName">Habits</span><span>&#9662; All tabs</span></button>
         <div class="trk-pages" id="trkPages">
           <section class="trk-page" aria-label="Habits" id="trkHabitsPage"></section>
           <section class="trk-page" aria-label="Tasks" id="trkTasksPage"></section>
@@ -1014,9 +1019,11 @@
           <section class="trk-page trk-page-wide" aria-label="Fitness" id="trkFitnessPage"></section>
           <section class="trk-page trk-page-wide" aria-label="Summary" id="trkSummaryPage"></section>
           <section class="trk-page" aria-label="Coin ledger" id="trkLedgerPage"></section>
+          <section class="trk-page trk-page-wide" aria-label="Finance" id="trkFinancePage"></section>
         </div>
-        <div class="trk-dots" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+        <div class="trk-dots" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
       </div>`;
+    if (window.Finance) Finance.init($('trkFinancePage'), () => col('finance'));
     root.addEventListener('click', onClick);
     root.addEventListener('input', onInput);
     root.addEventListener('change', onInput);
@@ -1039,11 +1046,23 @@
     el.style.display = alertMsg ? 'block' : 'none';
   }
 
+  const PAGE_NAMES = ['Habits', 'Tasks', 'Goals', 'Fitness', 'Summary', 'Ledger', 'Finance'];
+  // The tab row can fold into one slim bar. It is remembered on this device only.
+  function tabsFolded() { try { return localStorage.getItem('trkTabsFolded') === '1'; } catch (e) { return false; } }
+  function setTabsFolded(on) { try { localStorage.setItem('trkTabsFolded', on ? '1' : '0'); } catch (e) { /* private mode */ } renderPills(); }
   function renderPills() {
-    document.querySelectorAll('#trackerSection .trk-pills button').forEach((b, i) => {
+    document.querySelectorAll('#trackerSection .trk-pills button[role="tab"]').forEach((b, i) => {
       b.setAttribute('aria-selected', i === page ? 'true' : 'false');
     });
     document.querySelectorAll('#trackerSection .trk-dots span').forEach((s, i) => s.classList.toggle('on', i === page));
+    const folded = tabsFolded();
+    const bar = $('trkSlim'), pills = document.querySelector('#trackerSection .trk-pills');
+    if (bar && pills) {
+      bar.style.display = folded ? 'flex' : 'none';
+      pills.style.display = folded ? 'none' : '';
+      const nm = $('trkSlimName'); if (nm) nm.textContent = PAGE_NAMES[page] || '';
+    }
+    if (page === 6 && window.Finance) Finance.open();   // read the Finance data only when you open that tab
   }
 
   function renderBalance() {
@@ -1597,6 +1616,8 @@
     if (!b || b.disabled) return;
     const act = b.dataset.act;
     if (act === 'page') goToPage(Number(b.dataset.page));
+    else if (act === 'fold') setTabsFolded(true);
+    else if (act === 'unfold') setTabsFolded(false);
     else if (act === 'tick') tapHabit(b.dataset.id, Number(b.dataset.k || 0));
     else if (act === 'day') {
       const next = addDays(viewDate, Number(b.dataset.step));

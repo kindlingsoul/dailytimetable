@@ -1966,3 +1966,16 @@ button.trk-box{ width:30px; height:30px; border-radius:9px; cursor:pointer; }
 .trk-edit-row{ align-content:flex-start; }
 #trkHabitsPage .trk-list:has(.trk-edit-row){ align-items:start; }
 .trk-edit-row:has(.trk-icon-panel), .trk-edit-row:has(.trk-confirm){ grid-column:1 / -1; }
+
+/* ============================================================
+   TRACKER: tab row that can fold into one slim bar, plus room for
+   the Finance tab (7 tabs). Delete this block to go back.
+   ============================================================ */
+.trk-pills{ flex-wrap:wrap; }
+.trk-pills button{ flex:1 1 68px; }
+.trk-pills button.trk-foldbtn{ flex:0 0 auto; padding:0 14px; background:var(--trk-pink-soft); border-color:var(--trk-pink-soft); color:var(--trk-pink-dark); }
+.trk-slim{
+  display:flex; align-items:center; justify-content:space-between; width:100%; min-height:44px;
+  padding:0 16px; border-radius:14px; border:1px solid var(--trk-pink-line);
+  background:#fff; color:var(--trk-pink-dark); font-size:14px; font-weight:700; cursor:pointer;
+}

@@ -1,0 +1,55 @@
+/* TRACKER: Finance tab styles. Everything is scoped under .fin so nothing else on the site changes. */
+.fin{--pink:#e0508a;--pink-l:#fde8f0;--gold:#c9a24a;--gold-l:#fbf3dc;--ink:#3a2a33;--mut:#8a7580;--line:#f0d9e2;--bg:#fff8fb;--ok:#3f9d78;--warn:#d9822b;color-scheme:light;display:block;width:100%;font-family:Inter,system-ui,sans-serif;font-size:14px;color:var(--ink);text-transform:none;letter-spacing:0}
+.fin *{box-sizing:border-box}
+.fin button{all:revert;font-family:inherit;font-size:13px;color:#3a2a33;text-transform:none;letter-spacing:0;cursor:pointer}
+.fin input,.fin select{all:revert;font-family:inherit;font-size:13px;background:#fff;color:#3a2a33;text-transform:none;letter-spacing:0}
+.fin input[type=checkbox]{accent-color:#e0508a}
+.fin input[type=color]{padding:2px}
+.fin h2{text-transform:none;letter-spacing:0}
+.fin h2{font-size:17px;margin:4px 0 8px}
+.fin .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;cursor:pointer}
+.fin .card:hover{border-color:var(--pink)}
+.fin .card .row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.fin .card .big{font-size:24px;font-weight:700}
+.fin .sub{font-size:12px;color:var(--mut)}
+.fin .prog{height:9px;background:var(--pink-l);border-radius:6px;overflow:hidden;margin:7px 0 4px}
+.fin .prog i{display:block;height:100%;background:linear-gradient(90deg,var(--pink),var(--gold));border-radius:6px}
+.fin .prog.warn i{background:var(--warn)}
+.fin .chev{color:var(--pink);font-size:18px}
+.fin .grid{display:grid;grid-template-columns:1fr;gap:0}
+.fin .back{border:0;background:none;color:var(--pink);font-size:14px;cursor:pointer;padding:0;margin-bottom:6px}
+.fin table{width:100%;border-collapse:collapse;font-size:13px}
+.fin td,.fin th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
+.fin td.n,.fin th.n{text-align:right}
+.fin .chip{font-size:11px;border-radius:10px;padding:2px 8px;white-space:nowrap;display:inline-block}
+.fin .add{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.fin .add input,.fin .add select{border:1px solid var(--line);border-radius:10px;padding:7px;font-size:13px;min-width:0;flex:1}
+.fin .btn{background:var(--pink);color:#fff;border:0;border-radius:12px;padding:8px 14px;font-size:13px;cursor:pointer}
+.fin .ghost{background:#fff;color:var(--pink);border:1px solid var(--pink)}
+.fin .seg{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.fin .seg button{white-space:nowrap;border:1px solid var(--line);background:#fff;border-radius:14px;padding:5px 11px;font-size:12px;cursor:pointer}
+.fin .seg button.cur{background:var(--gold-l);border-color:var(--gold)}
+.fin .note{font-size:12px;color:var(--mut);background:var(--gold-l);border-radius:10px;padding:8px 10px;margin:8px 0}
+.fin .mth{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.fin .mth button{border:1px solid var(--line);background:#fff;border-radius:50%;width:30px;height:30px;cursor:pointer}
+.fin .mth button[data-vm],.fin .mth button[data-allcat],.fin .mth button[data-editx]{width:auto;height:auto;border-radius:14px}
+.fin .stat{display:flex;gap:8px;margin-bottom:10px}
+.fin .stat div{flex:1;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px}
+.fin .stat b{display:block;font-size:16px}
+.fin select,.fin input{background:#fff;color:var(--ink);font-family:inherit}
+.fin .hdr{background:linear-gradient(135deg,var(--pink-l),var(--gold-l));border-radius:14px;padding:12px;margin-bottom:10px}
+.fin .eq{font-size:13px;width:100%}
+.fin .eq td{border:0;padding:4px 2px}
+.fin .eq tr.tot td{border-top:2px solid var(--pink);font-weight:700;font-size:15px;padding-top:7px}
+.fin .neg{color:var(--warn)}
+.fin .pos{color:var(--ok)}
+.fin .tog{display:flex;gap:6px;align-items:center;font-size:13px;margin:6px 0}
+.fin .split{background:var(--pink-l);border-radius:10px;padding:8px;margin:6px 0;font-size:13px}
+.fin .split label{display:block;margin:3px 0}
+.fin .yr{display:flex;gap:6px;margin:4px 0 10px}
+.fin .yr button{border:1px solid var(--line);background:#fff;border-radius:14px;padding:5px 14px;font-size:13px;cursor:pointer}
+.fin .yr button.cur{background:var(--pink);color:#fff;border-color:var(--pink)}
+.fin .leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;margin:6px 0}
+.fin .leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.fin svg text{font-family:Inter,system-ui,sans-serif;fill:#8a7580;font-size:10px}
+@media (min-width:760px){.fin .grid{grid-template-columns:1fr 1fr;gap:0 12px}}
