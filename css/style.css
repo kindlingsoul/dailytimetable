@@ -1742,15 +1742,15 @@ button:hover{ opacity:0.85; }
 
 /* Big screens: scale the whole app up (text, buttons, grid) so it stays easy to read */
 @media (min-width: 1500px){
-  .sheet{ zoom:1.2; max-width:min(calc(96vw / 1.2), 2200px); }
+  .sheet, .sheet.sheet.in-tracker{ zoom:1.2; max-width:min(calc(96vw / 1.2), 2200px); }
   .week-grid-scroll{ max-height:max(500px, calc((100vh - 280px) / 1.2)); }
 }
 @media (min-width: 1800px){
-  .sheet{ zoom:1.4; max-width:min(calc(96vw / 1.4), 2200px); }
+  .sheet, .sheet.sheet.in-tracker{ zoom:1.4; max-width:min(calc(96vw / 1.4), 2200px); }
   .week-grid-scroll{ max-height:max(430px, calc((100vh - 280px) / 1.4)); }
 }
 @media (min-width: 2300px){
-  .sheet{ zoom:1.7; max-width:min(calc(96vw / 1.7), 2200px); }
+  .sheet, .sheet.sheet.in-tracker{ zoom:1.7; max-width:min(calc(96vw / 1.7), 2200px); }
   .week-grid-scroll{ max-height:max(350px, calc((100vh - 280px) / 1.7)); }
 }
 
@@ -1993,4 +1993,7 @@ button.trk-box{ width:30px; height:30px; border-radius:9px; cursor:pointer; }
   display:flex; align-items:center; justify-content:space-between; width:100%; min-height:44px;
   padding:0 16px; border-radius:14px; border:1px solid var(--trk-pink-line);
   background:#fff; color:var(--trk-pink-dark); font-size:14px; font-weight:700; cursor:pointer;
+}
+@media (min-width: 1000px){
+  .sheet.in-tracker{ max-width:1700px; margin-left:auto; margin-right:auto; }
 }
