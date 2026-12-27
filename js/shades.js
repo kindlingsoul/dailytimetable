@@ -154,8 +154,18 @@
   }, true);
 
   /* ---------- drawing: Week view (read-only, tap a day still opens it) ---------- */
+  let wkSel = null;
+  function selectWeekDay(date) { wkSel = date; markWeekSel(); }
+  function markWeekSel() {
+    document.querySelectorAll('#weekGrid .shd-wk-sel').forEach(n => n.classList.remove('shd-wk-sel'));
+    if (!wkSel) return;
+    document.querySelectorAll(`#weekGrid [data-date="${wkSel}"]`).forEach(n => n.classList.add('shd-wk-sel'));
+  }
   function paintWeek() {
     const cols = document.querySelectorAll('#weekGrid .week-day-col');
+    markWeekSel();
+    const wh = document.querySelector('#weekViewSection > .calendar-hint');
+    if (wh && !wh.dataset.shd) { wh.dataset.shd = '1'; wh.textContent = 'Tap a day to select it. Double-tap a block to see or edit it, or double-tap free space to add a block or shade. Hold a day for more choices. Blocked-out ranges show as a banner above the week \u2014 click one to edit or remove it.'; }
     cols.forEach(col => {
       col.querySelectorAll('.shd-wbg').forEach(n => n.remove());
       const ds = col.dataset.date;
@@ -347,6 +357,33 @@
     });
   }
 
+  /* ---------- open a block form for any date while staying in the Week view ---------- */
+  // The form lives inside the Day section, so move it to the page level once (it is position:fixed anyway).
+  if (typeof eventDrawer !== 'undefined' && eventDrawer.parentNode !== document.body) document.body.appendChild(eventDrawer);
+  const weekVisible = () => document.getElementById('weekViewSection').style.display !== 'none';
+  async function loadDayQuietly(date) {
+    await flushAutoSaveIfPending();
+    calendarDate.value = date;
+    await loadDay();
+    attachCurrentDayListener();
+    syncMiniCalToSelected();
+  }
+  async function weekBlockForm(date, opts) {      // opts: {start,end} to find an existing block, or {newStart} to add
+    await loadDayQuietly(date);
+    if (opts.newStart != null) {
+      if (currentDayLocked) { statusMsg.textContent = `This day is locked (${currentDayLockLabel}) \u2014 timetable editing is disabled.`; return; }
+      openDrawer({ start: opts.newStart, end: Math.min(DAY_END, opts.newStart + 60), category: categories[0] ? categories[0].name : 'Other', activity: '', note: '' }, window.innerHeight / 2);
+    } else {
+      const ev = events.find(x => x.start === opts.start && x.end === opts.end) || events.find(x => x.start <= opts.start && x.end > opts.start);
+      if (!ev) { statusMsg.textContent = 'Could not find that block.'; return; }
+      openDrawer(ev, window.innerHeight / 2);
+    }
+  }
+  // After Save / Delete / Cancel in the form, refresh the week so it shows the change.
+  ['drawerSave', 'drawerDelete'].forEach(id => document.getElementById(id).addEventListener('click', () => {
+    setTimeout(async () => { if (weekVisible()) { await flushAutoSaveIfPending(); await renderWeekView(); } }, 80);
+  }));
+
   /* ---------- "+ Add" menu in the Week view ---------- */
   function weekDefaultDate() {
     const t = isoToday();
@@ -369,9 +406,7 @@
       const d = overlay.querySelector('#shdWkDate').value;
       if (!d) { overlay.querySelector('#shdWkErr').textContent = 'Pick a day.'; return; }
       closeEditor();
-      await goToDayFromWeek(d);                      // opens that day in the Day view
-      if (currentDayLocked) { statusMsg.textContent = `This day is locked (${currentDayLockLabel}) \u2014 timetable editing is disabled.`; return; }
-      openDrawer({ start: 9 * 60, end: 10 * 60, category: categories[0] ? categories[0].name : 'Other', activity: '', note: '' }, window.innerHeight / 2);
+      await weekBlockForm(d, { newStart: 9 * 60 });
     };
   }
   function weekAddButton() {
@@ -381,9 +416,13 @@
     const wrap = document.createElement('div');
     wrap.id = 'shdWkAddWrap';
     wrap.className = 'shd-addwrap';
-    wrap.innerHTML = `<button type="button" class="secondary" id="shdWkAddBtn" aria-haspopup="true">\uFF0B Add</button>
+    wrap.innerHTML = `<button type="button" class="shd-blush" id="shdWkAddBtn" aria-haspopup="true">\uFF0B Add</button>
       <div class="shd-menu" id="shdWkMenu"><button type="button" id="shdWkBlock">\u25AD Add block</button><button type="button" id="shdWkShade">\u2592 Add shade</button></div>`;
-    host.insertBefore(wrap, before);
+    const group = document.createElement('div');       // Add + Block out dates sit together, on the right
+    group.className = 'shd-wk-actions';
+    host.insertBefore(group, before);
+    group.appendChild(wrap);
+    group.appendChild(before);
     const menu = wrap.querySelector('#shdWkMenu');
     wrap.querySelector('#shdWkAddBtn').addEventListener('click', e => { e.stopPropagation(); menu.classList.toggle('show'); });
     document.addEventListener('click', () => menu.classList.remove('show'));
@@ -404,14 +443,14 @@
       const m = DAY_START + ((y - WEEK_VPAD) / WEEK_SLOT_H) * SLOT_MIN;
       return Math.max(DAY_START, Math.min(DAY_END - SLOT_MIN, Math.floor(m / SLOT_MIN) * SLOT_MIN));
     }
-    function showMenu(date, startMin, x, y) {
+    function showMenu(date, startMin, x, y, noOpen) {
       closeCtx();
       shownAt = Date.now();
       const nice = new Date(date + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
       ctx = document.createElement('div');
       ctx.className = 'shd-ctx';
       ctx.innerHTML = `<div class="shd-ctx-title">${esc(nice)}</div>
-        <button type="button" data-a="open">\uD83D\uDCC5 Open day view</button>
+        ${noOpen ? '' : '<button type="button" data-a="open">\uD83D\uDCC5 Open day view</button>'}
         <button type="button" data-a="block">\u25AD Add block</button>
         <button type="button" data-a="shade">\u2592 Add shade</button>`;
       document.body.appendChild(ctx);
@@ -424,11 +463,8 @@
         e.stopPropagation();
         const a = b.dataset.a; closeCtx();
         if (a === 'shade') { openEditor(null, date, { start: startMin, end: Math.min(startMin + 60, DAY_END) }); return; }
-        await goToDayFromWeek(date);
-        if (a === 'block') {
-          if (currentDayLocked) { statusMsg.textContent = `This day is locked (${currentDayLockLabel}) \u2014 timetable editing is disabled.`; return; }
-          openDrawer({ start: startMin, end: Math.min(DAY_END, startMin + 60), category: categories[0] ? categories[0].name : 'Other', activity: '', note: '' }, window.innerHeight / 2);
-        }
+        if (a === 'block') { await weekBlockForm(date, { newStart: startMin }); return; }
+        await goToDayFromWeek(date);                       // "Open day view"
       });
     }
     const target = e => {
@@ -462,6 +498,35 @@
       fire(t, e.clientX, e.clientY);
     });
     grid.addEventListener('click', e => { if (swallow) { e.stopImmediatePropagation(); e.preventDefault(); swallow = false; } }, true);
+
+    // 1 click = select the day (no jump to the Day view). Double click: a block -> its details / edit form;
+    // free space -> choose Add block or Add shade; a day heading -> open that day.
+    let last = { k: null, t: 0 };
+    grid.addEventListener('click', e => {
+      if (e.target.closest('.shd-ctx')) return;
+      const t = target(e); if (!t) return;
+      e.stopImmediatePropagation(); e.preventDefault();
+      selectWeekDay(t.date);
+      let blockEl = null;
+      if (t.col) {
+        blockEl = [...t.col.querySelectorAll('.week-event-block')].reverse().find(b => {
+          const r = b.getBoundingClientRect(); return e.clientY >= r.top && e.clientY <= r.bottom;
+        }) || null;
+      }
+      const startMin = t.col ? minutesAt(t.col, e.clientY) : 9 * 60;
+      const k = t.date + '|' + (blockEl ? blockEl.style.top : t.col ? 's' + startMin : 'head');
+      const now = Date.now();
+      if (last.k !== k || now - last.t > 350) { last = { k, t: now }; return; }
+      last = { k: null, t: 0 };                                   // that was a double click
+      if (!t.col) { goToDayFromWeek(t.date); return; }
+      if (blockEl) {
+        const top = parseFloat(blockEl.style.top), ht = parseFloat(blockEl.style.height);
+        const toMin = px => Math.round((DAY_START + ((px - WEEK_VPAD) / WEEK_SLOT_H) * SLOT_MIN) / 5) * 5;
+        weekBlockForm(t.date, { start: toMin(top), end: toMin(top + ht) });
+      } else {
+        showMenu(t.date, startMin, e.clientX, e.clientY, true);
+      }
+    }, true);
     document.addEventListener('pointerdown', e => { if (ctx && !ctx.contains(e.target)) closeCtx(); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape') closeCtx(); });
     window.addEventListener('scroll', closeCtx, true);
