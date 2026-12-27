@@ -1,0 +1,303 @@
+/* tracker.css: the Tracker tab (habits, tasks, goals, summary, fitness). Add new Tracker styles at the END of tracker-tabs.css. */
+/* ============================================================
+   TRACKER (added for the habit tracker) — pink and gold
+   Everything below only styles the Tracker tab, the
+   Timetable | Tracker switch and the Repeat panel in to-dos.
+   ============================================================ */
+:root{
+  --trk-pink:#C8436F;
+  --trk-pink-dark:#A8325E;
+  --trk-pink-soft:#FCEBF0;
+  --trk-pink-line:#EBC9D3;
+  --trk-gold:#D9B45A;
+  --trk-gold-soft:#FFF8E6;
+  --trk-gold-text:#7A5A14;
+  --trk-ink:#2B1E22;
+  --trk-muted:#6E5A60;
+}
+.view-switch{
+  display:flex; gap:4px; padding:4px; margin:0 0 18px;
+  background:#fff; border:1px solid var(--trk-pink-line); border-radius:999px;
+}
+.view-switch button{
+  flex:1; min-height:40px; border:0; border-radius:999px; background:transparent;
+  color:var(--trk-muted); font:600 14px 'Inter',sans-serif; cursor:pointer;
+}
+.view-switch button[aria-selected="true"]{ background:var(--trk-pink); color:#fff; }
+
+#trackerSection{ color:var(--trk-ink); font-family:'Inter',sans-serif; }
+.trk{ display:flex; flex-direction:column; gap:12px; }
+.trk h2{ margin:0; font-family:'Fraunces',serif; font-size:20px; font-weight:600; }
+.trk ul{ list-style:none; margin:0; padding:0; }
+.trk button, .view-switch button{ font-family:'Inter',sans-serif; text-transform:none; letter-spacing:0; cursor:pointer; }
+.trk button:disabled{ cursor:default; opacity:0.55; }
+
+.trk-alert{ margin:0; padding:10px 12px; border-radius:12px; background:var(--trk-gold-soft); border:1px solid var(--trk-gold); font-size:13px; color:var(--trk-gold-text); }
+
+.trk-pills{ display:flex; gap:6px; }
+.trk-pills button{
+  flex:1; min-height:44px; border-radius:12px; border:1px solid var(--trk-pink-line);
+  background:#fff; color:var(--trk-muted); font-size:13px; font-weight:600;
+}
+.trk-pills button[aria-selected="true"]{ background:var(--trk-pink); border-color:var(--trk-pink); color:#fff; }
+
+.trk-pages{
+  display:flex; gap:0; overflow-x:auto; scroll-snap-type:x mandatory;
+  scrollbar-width:none; overscroll-behavior-x:contain; -webkit-overflow-scrolling:touch;
+}
+.trk-pages::-webkit-scrollbar{ display:none; }
+.trk-page{
+  flex:0 0 100%; box-sizing:border-box; scroll-snap-align:start;
+  background:#fff; border:1px solid var(--trk-pink-line); border-radius:18px;
+  padding:12px 14px; display:flex; flex-direction:column; gap:6px; min-width:0;
+}
+.trk-dots{ display:flex; justify-content:center; gap:6px; }
+.trk-dots span{ width:6px; height:6px; border-radius:3px; background:#E3BFCA; transition:width .2s; }
+.trk-dots span.on{ width:18px; background:var(--trk-pink); }
+
+.trk-head{ display:flex; justify-content:space-between; align-items:center; gap:10px; min-height:36px; }
+.trk-sub{ font-size:12px; color:var(--trk-muted); }
+.trk-note{ margin:0; font-size:12px; line-height:1.5; color:var(--trk-muted); }
+.trk-empty{ padding:14px 4px; font-size:13px; color:var(--trk-muted); }
+.trk-error{ margin:0; min-height:0; font-size:12px; color:#A8402F; }
+.trk-error:empty{ display:none; }
+.trk-actions{ display:flex; justify-content:flex-end; gap:8px; margin-top:4px; }
+.trk-wide{ width:100%; }
+
+.trk-btn, .trk-btn-outline, .trk-btn-ghost, .trk-btn-gold{
+  min-height:36px; padding:0 14px; border-radius:999px; font-size:13px; font-weight:600;
+}
+.trk-btn{ border:0; background:var(--trk-pink); color:#fff; }
+.trk-btn-outline{ border:1px solid var(--trk-pink); background:#fff; color:var(--trk-pink-dark); }
+.trk-btn-ghost{ border:0; background:transparent; color:var(--trk-pink-dark); }
+.trk-btn-gold{ border:0; background:#F3E6C4; color:#5C430C; }
+
+.trk-daynav{ display:flex; align-items:center; justify-content:space-between; background:var(--trk-pink-soft); border-radius:12px; padding:2px; font-size:14px; font-weight:600; }
+.trk-daynav button{ width:44px; height:36px; border:0; background:transparent; color:var(--trk-pink-dark); font-size:20px; }
+
+.trk-habit{ display:flex; align-items:center; gap:12px; padding:4px; border-bottom:1px solid #F5DDE4; }
+.trk-habit:last-child{ border-bottom:0; }
+.trk-habit-icon{ width:36px; height:36px; flex:none; border-radius:10px; background:var(--trk-pink-soft); display:flex; align-items:center; justify-content:center; font-size:20px; }
+.trk-habit-text{ flex:1; min-width:0; display:flex; flex-direction:column; }
+.trk-habit-name{ font-size:15px; font-weight:600; }
+.trk-coins{ font-size:13px; font-weight:600; color:var(--trk-muted); white-space:nowrap; }
+.trk-coins.on{ color:var(--trk-gold-text); }
+.trk-tick{
+  width:44px; height:44px; flex:none; border-radius:12px; border:2px solid #D7B3BE; background:#fff;
+  display:flex; align-items:center; justify-content:center; padding:0; color:transparent;
+}
+.trk-tick.on{ background:var(--trk-pink); border-color:var(--trk-pink); color:#fff; }
+
+.trk-task{ display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid #F5DDE4; font-size:14px; }
+.trk-task:last-child{ border-bottom:0; }
+.trk-task-text{ flex:1; min-width:0; }
+.trk-task:not(.done) .trk-task-text{ color:var(--trk-muted); }
+.trk-box{ width:20px; height:20px; flex:none; border-radius:6px; border:2px solid #C9AEB6; box-sizing:border-box; display:flex; align-items:center; justify-content:center; }
+.trk-box.on{ background:var(--trk-pink); border-color:var(--trk-pink); }
+
+.trk-goal{ border:1px solid var(--trk-pink-line); border-radius:14px; padding:12px; display:flex; flex-direction:column; gap:8px; margin-bottom:8px; }
+.trk-goal.reached{ background:var(--trk-gold-soft); border-color:var(--trk-gold); }
+.trk-goal-top, .trk-goal-bottom{ display:flex; justify-content:space-between; align-items:center; gap:10px; }
+.trk-goal-name{ font-size:15px; font-weight:600; }
+.trk-goal-reward{ font-size:13px; font-weight:700; color:var(--trk-gold-text); white-space:nowrap; }
+.trk-goal-btns{ display:flex; gap:4px; }
+.trk-goal-form{ display:flex; flex-direction:column; gap:6px; padding:12px; border-radius:14px; background:var(--trk-pink-soft); margin-bottom:8px; }
+.trk-goal-form label{ font-size:12px; font-weight:600; color:var(--trk-muted); }
+.trk-goal-form input, .trk-goal-form select{ min-height:40px; padding:0 10px; border:1px solid var(--trk-pink-line); border-radius:10px; font:14px 'Inter',sans-serif; background:#fff; }
+
+
+.trk-edit-row{ display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:8px 0; border-bottom:1px solid #F5DDE4; }
+.trk-edit-row.hidden-habit{ opacity:0.5; }
+.trk-edit-row input, .trk-edit-row select{ min-height:38px; border:1px solid var(--trk-pink-line); border-radius:10px; padding:0 8px; font:14px 'Inter',sans-serif; background:#fff; }
+.trk-edit-icon{ width:48px; text-align:center; font-size:18px !important; }
+.trk-edit-name{ flex:1; min-width:110px; }
+.trk-edit-row select{ flex:1 1 130px; min-width:0; }
+.trk-edit-actions{ display:flex; gap:4px; margin-left:auto; }
+.trk-edit-actions button{ min-width:38px; min-height:38px; border:1px solid var(--trk-pink-line); border-radius:10px; background:#fff; color:var(--trk-pink-dark); font-size:13px; font-weight:600; }
+
+/* Laptop: same tab buttons as the phone, one page at a time (click a tab or swipe the trackpad) */
+@media (min-width: 760px){
+  .trk-pills button{ font-size:14px; }
+  .trk-pages{ align-items:flex-start; }
+  .trk-page{ max-height:none; min-height:420px; overflow-y:visible; }
+}
+/* Phone: each page scrolls on its own if it's long */
+@media (max-width: 759px){
+  .trk-page{ max-height:calc(100vh - 300px); min-height:320px; overflow-y:auto; }
+}
+
+/* Fitness page */
+.trk-fit-grid{ display:grid; grid-template-columns:minmax(0, 1fr); gap:10px; }
+.trk-fit-empty{ display:flex; flex-direction:column; gap:2px; padding:6px 0; }
+.trk-fit-empty b{ font-family:'Fraunces',serif; font-size:24px; color:#9C8A90; }
+.trk-fit-empty span{ font-size:12px; color:var(--trk-muted); }
+
+/* Laptop: the whole app uses more of the screen width */
+@media (min-width: 1000px){
+  .sheet{ max-width:min(96vw, 2200px); }
+  .week-grid-scroll{ max-height:max(600px, calc(100vh - 280px)); }
+  #trkHabitsPage .trk-list{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); column-gap:28px; }
+  #trkGoalsPage .trk-list{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; align-items:start; }
+  #trkGoalsPage .trk-goal{ margin-bottom:0; }
+  #trkSummaryPage{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; align-content:start; }
+  #trkSummaryPage > .trk-head, #trkSummaryPage > .trk-daynav, #trkSummaryPage > .trk-tiles{ grid-column:1 / -1; }
+  #trkSummaryPage .trk-tiles{ grid-template-columns:repeat(4, minmax(0, 1fr)); }
+  .trk-fit-grid{ grid-template-columns:repeat(3, minmax(0, 1fr)); }
+}
+
+/* Big screens: scale the whole app up (text, buttons, grid) so it stays easy to read */
+@media (min-width: 1500px){
+  .sheet, .sheet.sheet.in-tracker{ zoom:1.2; max-width:min(calc(96vw / 1.2), 2200px); }
+  .week-grid-scroll{ max-height:max(500px, calc((100vh - 280px) / 1.2)); }
+}
+@media (min-width: 1800px){
+  .sheet, .sheet.sheet.in-tracker{ zoom:1.4; max-width:min(calc(96vw / 1.4), 2200px); }
+  .week-grid-scroll{ max-height:max(430px, calc((100vh - 280px) / 1.4)); }
+}
+@media (min-width: 2300px){
+  .sheet, .sheet.sheet.in-tracker{ zoom:1.7; max-width:min(calc(96vw / 1.7), 2200px); }
+  .week-grid-scroll{ max-height:max(350px, calc((100vh - 280px) / 1.7)); }
+}
+
+/* Small calendar: tiny Chinese date under each day, public holidays in pink-red */
+.mini-cal-day{ display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1.1; }
+.mini-cal-lunar{ font-size:8px; color:var(--muted); letter-spacing:0; white-space:nowrap; overflow:hidden; max-width:100%; }
+.mini-cal-lunar.is-festival{ color:var(--accent); font-weight:600; }
+.mini-cal-day.is-holiday{ color:var(--stamp); font-weight:700; }
+.mini-cal-day.selected .mini-cal-lunar, .mini-cal-day.selected.is-holiday{ color:#fff; }
+.mini-cal-legend-hol{ color:var(--stamp); font-weight:700; }
+.mini-cal-day.has-data::after{ bottom:auto; top:3px; left:auto; right:3px; transform:none; }
+
+/* Habits: pop-up calendar to pick which day to tick */
+.trk-daypick{ border:0; background:transparent; font:inherit; font-weight:600; color:var(--trk-ink, #2B1E22); padding:6px 10px; border-radius:8px; cursor:pointer; }
+.trk-daypick:hover{ background:#fff; }
+.trk-daynav .trk-daypick{ width:auto; height:auto; min-height:36px; font-size:14px; color:var(--trk-ink); white-space:nowrap; }
+.trk-pick{ align-self:center; width:100%; max-width:320px; background:#fff; border:1px solid var(--trk-pink-line); border-radius:14px; padding:10px; box-shadow:0 6px 18px rgba(200,67,111,0.12); }
+.trk-pick-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; }
+.trk-pick-head button{ width:36px; height:32px; border:0; background:var(--trk-pink-soft); border-radius:8px; color:var(--trk-pink-dark); font-size:18px; }
+.trk-pick-head button:disabled{ opacity:.35; }
+.trk-pick-grid{ display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:3px; text-align:center; }
+.trk-pick-dow{ font-size:11px; color:var(--trk-muted); padding:2px 0; }
+.trk-pick-day{ position:relative; height:36px; border:1px solid transparent; border-radius:8px; background:transparent; font-size:13px; color:var(--trk-ink, #2B1E22); }
+.trk-pick-day:not(:disabled):hover{ border-color:var(--trk-pink); }
+.trk-pick-day:disabled{ color:#CDBCC2; }
+.trk-pick-day.today{ font-weight:700; border-color:var(--trk-gold); }
+.trk-pick-day.sel{ background:var(--trk-pink); border-color:var(--trk-pink); color:#fff; font-weight:700; }
+.trk-pick-day.has::after{ content:""; position:absolute; bottom:4px; left:50%; transform:translateX(-50%); width:4px; height:4px; border-radius:50%; background:var(--trk-gold); }
+.trk-pick-day.sel.has::after{ background:#fff; }
+.trk-pick-day.in{ background:var(--trk-pink-soft); color:var(--trk-pink-dark); }
+.trk-toggle button{ white-space:nowrap; }
+#trkSummaryPage > .trk-head{ flex-wrap:wrap; row-gap:6px; }
+#trkSummaryPage > .trk-head h2{ white-space:nowrap; }
+.trk-page > *{ flex-shrink:0; }
+
+/* On the Tracker, hide the timetable-only lines under the title */
+.in-tracker header .subtitle, .in-tracker #dayWeatherHoliday{ display:none !important; }
+
+/* Repeating to-dos in the timetable's to-do list */
+.repeat-flag{ font-size:13px; }
+.repeat-panel{
+  flex-basis:100%; margin-top:8px; padding:12px; border-radius:10px;
+  background:var(--trk-pink-soft); border:1px solid var(--trk-pink-line);
+  display:flex; flex-direction:column; gap:10px; font-size:13px;
+}
+.repeat-panel label{ display:flex; align-items:center; gap:8px; font-weight:600; }
+.repeat-panel select, .repeat-panel input[type="date"]{ min-height:36px; }
+.rp-row{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.rp-days{ display:flex; gap:4px; flex-wrap:wrap; }
+.check-item .rp-day{ width:34px; height:34px; border-radius:50%; border:1px solid var(--trk-pink-line); background:#fff; color:var(--trk-ink); font-size:13px; font-weight:600; padding:0; }
+.check-item .rp-day.on{ background:var(--trk-pink); border-color:var(--trk-pink); color:#fff; }
+.rp-cal{ background:#fff; border-radius:10px; padding:8px; max-width:320px; }
+.rp-cal-head{ display:flex; align-items:center; justify-content:space-between; font-weight:600; }
+.check-item .rp-cal-head button{ width:38px; height:34px; font-size:18px; color:var(--trk-pink-dark); }
+.rp-cal-grid{ display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:2px; text-align:center; }
+.rp-cal-dow{ font-size:11px; color:var(--trk-muted); padding:4px 0; }
+.check-item .rp-cal-day{ height:36px; padding:0; border-radius:8px; font-size:13px; color:var(--trk-ink); background:transparent; }
+.check-item .rp-cal-day.on{ background:var(--trk-pink); color:#fff; }
+.check-item .rp-cal-day.from{ outline:1px dashed var(--trk-gold); color:var(--trk-muted); }
+.rp-hint{ margin:6px 0 0; font-size:12px; color:var(--trk-muted); }
+.rp-error{ margin:0; color:#A8402F; font-size:12px; }
+.rp-error:empty{ display:none; }
+.rp-actions{ display:flex; flex-wrap:wrap; justify-content:flex-end; gap:6px; }
+.check-item .rp-actions button{ font-size:12px; padding:6px 10px; }
+.check-item .rp-actions button.stamp{ color:#fff; background:var(--stamp); }
+.rp-ask{ flex-direction:row; flex-wrap:wrap; align-items:center; justify-content:space-between; }
+.repeat-manage-list{ list-style:none; margin:0; padding:0; }
+.repeat-manage-item{ display:flex; justify-content:space-between; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--line); font-size:13px; }
+
+
+/* TRACKER: goals with steps, the Summary page and goal tags on to-dos */
+.trk-counts{ display:flex; gap:8px; }
+.trk-counts span{ flex:1; background:#fff; border:1px solid var(--trk-pink-line); border-radius:12px; padding:8px 10px; font-size:12px; color:var(--trk-muted); }
+.trk-counts span.gold{ background:var(--trk-gold-soft); border-color:var(--trk-gold); }
+.trk-counts b{ display:block; font-size:18px; color:var(--trk-ink); }
+.trk-goal.ready{ border:2px solid var(--trk-gold); }
+.trk-late{ color:#A8402F; }
+.trk-progress{ display:flex; align-items:center; gap:10px; }
+.trk-progress b{ width:42px; text-align:right; font-size:14px; }
+.trk-bar{ flex:1; height:10px; background:#F6E4EA; border-radius:5px; overflow:hidden; min-width:40px; }
+.trk-bar span{ display:block; height:100%; background:var(--trk-pink); border-radius:5px; }
+.trk-steps{ display:flex; flex-direction:column; gap:4px; border-top:1px solid #F5DDE4; padding-top:8px !important; }
+.trk-step{ display:flex; align-items:center; gap:8px; font-size:13px; min-height:36px; }
+.trk-step-box{ width:28px; height:28px; flex:none; border-radius:8px; border:2px solid #C9AEB6; background:#fff; color:transparent; display:flex; align-items:center; justify-content:center; padding:0; }
+.trk-step-box.on{ background:var(--trk-pink); border-color:var(--trk-pink); color:#fff; }
+.trk-step-text{ flex:1; min-width:0; }
+.trk-step.done .trk-step-text{ text-decoration:line-through; color:var(--trk-muted); }
+.trk-step-tag{ font-size:11px; color:var(--trk-muted); background:#F6E4EA; border-radius:999px; padding:2px 8px; white-space:nowrap; }
+.trk .trk-x{ width:32px; height:32px; border:0; background:transparent; color:var(--trk-muted); font-size:18px; padding:0; }
+.trk-ready{ margin:0; font-size:12px; color:var(--trk-gold-text); }
+.trk-goal-btns{ display:flex; flex-wrap:wrap; justify-content:flex-end; gap:4px; }
+.trk-step-form{ display:flex; flex-direction:column; gap:6px; padding:10px; border-radius:12px; background:var(--trk-pink-soft); }
+.trk-step-form label, .trk-form-row label{ font-size:12px; font-weight:600; color:var(--trk-muted); }
+.trk-step-form input, .trk-form-row input, .trk-form-row select{ min-height:40px; padding:0 10px; border:1px solid var(--trk-pink-line); border-radius:10px; font:14px 'Inter',sans-serif; background:#fff; width:100%; box-sizing:border-box; }
+.trk-form-row{ display:flex; gap:8px; }
+.trk-form-row > div{ flex:1; display:flex; flex-direction:column; gap:4px; min-width:0; }
+
+.trk-toggle{ display:flex; background:#fff; border:1px solid var(--trk-pink-line); border-radius:999px; padding:3px; }
+.trk-toggle button{ min-height:32px; padding:0 14px; border:0; border-radius:999px; background:transparent; color:var(--trk-muted); font-size:13px; font-weight:600; }
+.trk-toggle button[aria-pressed="true"]{ background:var(--trk-pink); color:#fff; }
+.trk-tiles{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; }
+.trk-tile{ border:1px solid var(--trk-pink-line); border-radius:14px; padding:10px 12px; display:flex; flex-direction:column; gap:2px; }
+.trk-tile b{ font-family:'Fraunces',serif; font-size:26px; font-weight:600; }
+.trk-card{ border:1px solid var(--trk-pink-line); border-radius:14px; padding:12px; display:flex; flex-direction:column; gap:8px; }
+.trk-card h3{ margin:0; font-size:15px; font-weight:700; }
+.trk-sum-goal{ display:flex; align-items:center; gap:8px; font-size:13px; }
+.trk-sum-goal > span{ flex:1; min-width:0; }
+.trk-sum-goal .trk-bar{ flex:0 0 64px; height:8px; }
+.trk-sum-goal b{ width:38px; text-align:right; }
+.trk-sum-goal em{ width:84px; text-align:right; font-style:normal; font-size:12px; color:var(--trk-muted); }
+.trk-sum-goal em.trk-late{ color:#A8402F; font-weight:600; }
+.trk-bars{ display:flex; align-items:flex-end; height:120px; border-bottom:1px solid #E3CCD3; padding-top:18px; }
+.trk-bar-col{ flex:1; height:100%; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; position:relative; }
+.trk-bar-fill{ width:22px; max-width:70%; background:var(--trk-pink); border-radius:4px 4px 0 0; min-height:0; }
+.trk-bars.month .trk-bar-fill{ width:auto; align-self:stretch; margin:0 1px; max-width:none; border-radius:2px 2px 0 0; }
+.trk-bar-fill.today{ background:#E8A9BD; }
+.trk-bar-val{ position:absolute; top:-16px; font-size:11px; font-weight:600; }
+.trk-bar-labels{ display:flex; }
+.trk-bar-labels span{ flex:1; text-align:center; font-size:11px; color:var(--trk-muted); }
+.trk-grid-row{ display:flex; align-items:center; gap:8px; font-size:13px; }
+.trk-grid-icon{ width:22px; text-align:center; font-size:16px; }
+.trk-grid-name{ width:62px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.trk-grid-row > b{ margin-left:auto; font-size:12px; min-width:34px; text-align:right; }
+.trk-cells{ display:flex; gap:4px; }
+.trk-grid-head .trk-cells span{ width:22px; text-align:center; font-size:11px; color:var(--trk-muted); }
+.trk-cell{ display:inline-block; width:22px; height:22px; border-radius:6px; box-sizing:border-box; }
+.trk-cell.on{ background:var(--trk-pink); }
+.trk-cell.off{ background:#F6DCE4; }
+.trk-cell.frozen{ background:repeating-linear-gradient(135deg, #F3E6C4, #F3E6C4 3px, #fff 3px, #fff 6px); border:1px solid var(--trk-gold); }
+.trk-cell.future{ background:#fff; border:1px dashed #D7B3BE; }
+.trk-legend{ display:flex; flex-wrap:wrap; gap:12px; font-size:12px; color:var(--trk-muted); }
+.trk-legend span{ display:flex; align-items:center; gap:6px; }
+.trk-legend .trk-cell{ width:12px; height:12px; border-radius:3px; }
+.trk-line{ display:flex; justify-content:space-between; gap:8px; font-size:14px; }
+.trk-pill-gold{ font-size:12px; font-weight:600; color:var(--trk-gold-text); background:var(--trk-gold-soft); border-radius:999px; padding:3px 10px; }
+.trk-fit{ border:2px dashed var(--trk-gold); }
+.trk-fit-row{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); text-align:center; }
+.trk-fit-row div{ display:flex; flex-direction:column; }
+.trk-fit-row b{ font-size:18px; }
+.trk-fit-row b.dim{ color:#9C8A90; }
+.trk-fit-row span{ font-size:12px; color:var(--trk-muted); }
+.trk-pills button{ font-size:12px; padding:0 2px; }
+.goal-flag{ font-size:11px; color:var(--trk-pink-dark); background:var(--trk-pink-soft); border:1px solid var(--trk-pink-line); border-radius:999px; padding:2px 8px; white-space:nowrap; }
+.check-item .goal-link-btn, .check-item .habit-link-btn{ color:var(--trk-gold-text); }
+

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coin ledger</title>
+<link rel="stylesheet" href="css/ledger.css?v=2026-12-27a">
+</head>
+<body>
+<main class="ledger">
+  <a class="ledger-back" href="index.html">&#8249; Back to the tracker</a>
+  <header class="ledger-head">
+    <h1>Coin ledger</h1>
+    <div class="ledger-total"><svg width="28" height="28" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" fill="#E8C46A" stroke="#B48A2C" stroke-width="2"/><circle cx="22" cy="22" r="13" fill="none" stroke="#B48A2C" stroke-width="2"/><path d="M22 15v14M18 18h6a3 3 0 0 1 0 6h-4a3 3 0 0 0 0 6h6" fill="none" stroke="#7A5A14" stroke-width="2" stroke-linecap="round"/></svg><b id="lgTotal">0</b></div>
+  </header>
+  <p class="ledger-note" id="lgNote">Loading...</p>
+  <ul class="ledger-list" id="lgList"></ul>
+  <button type="button" class="ledger-btn" id="lgMore" style="display:none;">Show older entries</button>
+  <button type="button" class="ledger-btn ghost" id="lgRefresh" style="display:none;">Refresh from the cloud</button>
+</main>
+
+<script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<script src="js/ledger.js?v=2026-12-27a"></script>
+</body>
+</html>

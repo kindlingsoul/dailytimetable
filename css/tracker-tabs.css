@@ -1,0 +1,47 @@
+/* tracker-tabs.css: the tab row, slim bar, instant page switching, coin chip, phone fixes. Newest Tracker styles go here. */
+/* ============================================================
+   TRACKER: tab row that can fold into one slim bar, plus room for
+   the Finance tab (7 tabs). Delete this block to go back.
+   ============================================================ */
+.trk-pills{ flex-wrap:wrap; }
+.trk-pills button{ flex:1 1 68px; }
+.trk-pills button.trk-foldbtn{ flex:0 0 auto; padding:0 14px; background:var(--trk-pink-soft); border-color:var(--trk-pink-soft); color:var(--trk-pink-dark); }
+.trk-slim{
+  display:flex; align-items:center; justify-content:space-between; width:100%; min-height:44px;
+  padding:0 16px; border-radius:14px; border:1px solid var(--trk-pink-line);
+  background:#fff; color:var(--trk-pink-dark); font-size:14px; font-weight:700; cursor:pointer;
+}
+@media (min-width: 1000px){
+  .sheet.in-tracker{ max-width:1700px; margin-left:auto; margin-right:auto; }
+}
+
+/* ---- Instant tab switching: only the chosen page is shown, no sliding or scrolling (27 Dec) ---- */
+.trk-pages{ display:block; overflow:visible; scroll-snap-type:none; }
+.trk-page[hidden]{ display:none; }
+
+/* ---- Small coin chip: coin icon + coins, tap to open the ledger page (27 Dec) ---- */
+.trk-coin{
+  align-self:flex-start; display:inline-flex; align-items:center; gap:8px;
+  padding:4px 14px 4px 8px; background:#fff; border:2px solid var(--trk-gold); border-radius:999px;
+  color:var(--trk-ink); text-decoration:none; min-height:40px;
+}
+.trk-coin b{ font-family:'Fraunces',serif; font-size:20px; font-weight:600; line-height:1; }
+.trk-coin-today{ font-size:12px; color:var(--trk-gold-text); font-weight:600; }
+
+/* ---- Summary fits a phone: tick grid and goal rows shrink instead of being cut off (27 Dec) ---- */
+.trk-cells{ flex:1; min-width:0; }
+.trk-cells .trk-cell{ flex:1 1 0; width:auto; min-width:0; max-width:26px; }
+.trk-grid-head .trk-cells span{ flex:1 1 0; width:auto; min-width:0; max-width:26px; }
+.trk-grid-name{ flex:0 1 62px; min-width:0; }
+.trk-bar-labels span{ overflow:visible; white-space:nowrap; flex:1 1 0; min-width:0; }
+.trk-bar-labels.month{ margin:0 6px; }
+@media (max-width: 480px){
+  .trk-grid-row{ gap:5px; }
+  .trk-cells{ gap:3px; }
+  .trk-grid-name{ flex-basis:48px; font-size:12px; }
+  .trk-sum-goal{ flex-wrap:wrap; row-gap:2px; }
+  .trk-sum-goal > span{ flex:1 1 100%; }
+  .trk-sum-goal .trk-bar{ flex:1 1 0; }
+  .trk-sum-goal em{ width:auto; }
+  .trk-line{ flex-wrap:wrap; }
+}

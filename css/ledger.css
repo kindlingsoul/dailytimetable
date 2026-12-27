@@ -1,0 +1,20 @@
+/* ledger.css: the coin ledger page (ledger.html). Pink and gold, same look as the tracker. */
+:root{ --pink:#C8436F; --pink-dark:#A8325E; --pink-soft:#FCEBF0; --pink-line:#EBC9D3; --gold:#D9B45A; --gold-text:#7A5A14; --ink:#2B1E22; --muted:#6E5A60; }
+*{ box-sizing:border-box; }
+body{ margin:0; background:var(--pink-soft); color:var(--ink); font:15px/1.4 'Inter',system-ui,sans-serif; }
+.ledger{ max-width:640px; margin:0 auto; padding:16px 14px 40px; }
+.ledger-back{ display:inline-block; padding:8px 0; color:var(--pink-dark); font-weight:600; text-decoration:none; }
+.ledger-head{ display:flex; justify-content:space-between; align-items:center; margin:4px 0 8px; }
+.ledger-head h1{ margin:0; font:600 24px 'Fraunces',Georgia,serif; }
+.ledger-total{ display:flex; align-items:center; gap:8px; background:#fff; border:2px solid var(--gold); border-radius:999px; padding:4px 14px 4px 8px; font-size:18px; }
+.ledger-note{ margin:0 0 8px; font-size:12px; color:var(--muted); }
+.ledger-list{ list-style:none; margin:0 0 12px; padding:4px 14px; background:#fff; border:1px solid var(--pink-line); border-radius:18px; }
+.ledger-row{ display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid #F5DDE4; font-size:14px; }
+.ledger-row:last-child{ border-bottom:0; }
+.ledger-when{ width:58px; flex:none; font-size:12px; color:var(--muted); }
+.ledger-reason{ flex:1; min-width:0; }
+.ledger-amt{ font-weight:700; color:var(--gold-text); }
+.ledger-amt.minus{ color:#A8402F; }
+.ledger-empty{ padding:16px 0; color:var(--muted); font-size:13px; }
+.ledger-btn{ display:block; width:100%; min-height:44px; margin-bottom:8px; border:0; border-radius:12px; background:var(--pink); color:#fff; font:600 14px 'Inter',sans-serif; cursor:pointer; }
+.ledger-btn.ghost{ background:transparent; color:var(--pink-dark); }
