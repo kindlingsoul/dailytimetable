@@ -1,0 +1,13 @@
+/* TO DO: options behind a pen icon (js/todo-pen.js) */
+#checkList .check-item:not(.shd-open) > .check-actions{ display:none; }
+#checkList .check-item.shd-open > .check-actions{ display:flex; }
+.check-item:not(.shd-armed) > .todo-pen{ display:none; }
+#checkList .check-item{ touch-action:manipulation; }
+#checkList .check-item .check-text{ -webkit-user-select:none; user-select:none; }
+.check-item .todo-pen{
+  flex:0 0 auto; width:26px; height:26px; min-width:26px; padding:0; margin-left:auto;
+  border-radius:50%; border:1px solid var(--line); background:#fff; color:var(--accent);
+  font-size:14px; line-height:1; cursor:pointer; align-items:center; justify-content:center;
+}
+.check-item.shd-armed > .todo-pen{ display:inline-flex; }
+.check-item.shd-open .todo-pen{ background:var(--stamp-soft); border-color:var(--stamp); color:var(--stamp); }
