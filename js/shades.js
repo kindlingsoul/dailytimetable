@@ -154,12 +154,18 @@
   }, true);
 
   /* ---------- drawing: Week view (read-only, tap a day still opens it) ---------- */
-  let wkSel = null;
-  function selectWeekDay(date) { wkSel = date; markWeekSel(); }
+  let wkSel = null, wkBlk = null; // selected day, and selected block {date, top, height}
+  function selectWeekDay(date, blk) { wkSel = date; wkBlk = blk || null; markWeekSel(); }
   function markWeekSel() {
     document.querySelectorAll('#weekGrid .shd-wk-sel').forEach(n => n.classList.remove('shd-wk-sel'));
     if (!wkSel) return;
     document.querySelectorAll(`#weekGrid [data-date="${wkSel}"]`).forEach(n => n.classList.add('shd-wk-sel'));
+    document.querySelectorAll('#weekGrid .week-event-block.shd-wk-blk').forEach(n => n.classList.remove('shd-wk-blk'));
+    if (wkBlk) {
+      const col = document.querySelector(`#weekGrid .week-day-col[data-date="${wkBlk.date}"]`);
+      const b = col && [...col.querySelectorAll('.week-event-block')].find(x => x.style.top === wkBlk.top && x.style.height === wkBlk.height);
+      if (b) b.classList.add('shd-wk-blk');
+    }
   }
   function paintWeek() {
     const cols = document.querySelectorAll('#weekGrid .week-day-col');
@@ -506,13 +512,13 @@
       if (e.target.closest('.shd-ctx')) return;
       const t = target(e); if (!t) return;
       e.stopImmediatePropagation(); e.preventDefault();
-      selectWeekDay(t.date);
       let blockEl = null;
       if (t.col) {
         blockEl = [...t.col.querySelectorAll('.week-event-block')].reverse().find(b => {
           const r = b.getBoundingClientRect(); return e.clientY >= r.top && e.clientY <= r.bottom;
         }) || null;
       }
+      selectWeekDay(t.date, blockEl ? { date: t.date, top: blockEl.style.top, height: blockEl.style.height } : null);
       const startMin = t.col ? minutesAt(t.col, e.clientY) : 9 * 60;
       const k = t.date + '|' + (blockEl ? blockEl.style.top : t.col ? 's' + startMin : 'head');
       const now = Date.now();
@@ -524,7 +530,7 @@
         const toMin = px => Math.round((DAY_START + ((px - WEEK_VPAD) / WEEK_SLOT_H) * SLOT_MIN) / 5) * 5;
         weekBlockForm(t.date, { start: toMin(top), end: toMin(top + ht) });
       } else {
-        showMenu(t.date, startMin, e.clientX, e.clientY, true);
+        showMenu(t.date, startMin, e.clientX, e.clientY);
       }
     }, true);
     document.addEventListener('pointerdown', e => { if (ctx && !ctx.contains(e.target)) closeCtx(); });

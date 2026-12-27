@@ -92,3 +92,4 @@
   .shd-wk-actions > .shd-addwrap, .shd-wk-actions > #blockOutBtn{ flex:1 1 0; }
   .shd-wk-actions .shd-blush, .shd-wk-actions #blockOutBtn{ width:100%; }
 }
+.week-event-block.shd-wk-blk{ outline:2px solid var(--accent); outline-offset:1px; z-index:5; box-shadow:0 0 0 3px rgba(255,255,255,0.8); }
