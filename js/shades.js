@@ -392,6 +392,25 @@
     calendarGrid.addEventListener('pointercancel', reset);
   })();
 
+  /* ---------- keep the block form fully on screen ---------- */
+  // The form used to open next to where you clicked, which could push Activity / Notes / Save
+  // below the bottom of the window on a tall block. Now it always sits in the middle of the
+  // visible window and scrolls inside itself if the window is short.
+  if (typeof positionDrawer === 'function') {
+    const place = () => {
+      const vh = (window.visualViewport && window.visualViewport.height) || document.documentElement.clientHeight || window.innerHeight;
+      const m = 12;
+      eventDrawer.style.maxHeight = (vh - m * 2) + 'px';
+      const h = Math.min(eventDrawer.offsetHeight, vh - m * 2);
+      eventDrawer.style.top = Math.max(m, Math.round((vh - h) / 2)) + 'px';
+    };
+    window.positionDrawer = positionDrawer = function () {
+      place();
+      requestAnimationFrame(place);          // again once the browser has finished laying it out
+      setTimeout(place, 150);
+    };
+  }
+
   window.Shades = { load, openEditor, paintDay, paintWeek };
 
   addButton();
