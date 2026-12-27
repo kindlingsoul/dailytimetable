@@ -157,15 +157,20 @@
   let wkSel = null, wkBlk = null; // selected day, and selected block {date, top, height}
   function selectWeekDay(date, blk) { wkSel = date; wkBlk = blk || null; markWeekSel(); }
   function markWeekSel() {
-    document.querySelectorAll('#weekGrid .shd-wk-sel').forEach(n => n.classList.remove('shd-wk-sel'));
-    if (!wkSel) return;
-    document.querySelectorAll(`#weekGrid [data-date="${wkSel}"]`).forEach(n => n.classList.add('shd-wk-sel'));
-    document.querySelectorAll('#weekGrid .week-event-block.shd-wk-blk').forEach(n => n.classList.remove('shd-wk-blk'));
+    // one selection at a time: either ONE block, or ONE day (box over the whole column + heading)
+    document.querySelectorAll('#weekGrid .shd-wk-selbox').forEach(n => n.remove());
+    document.querySelectorAll('#weekGrid .shd-wk-sel, #weekGrid .shd-wk-blk').forEach(n => n.classList.remove('shd-wk-sel', 'shd-wk-blk'));
     if (wkBlk) {
       const col = document.querySelector(`#weekGrid .week-day-col[data-date="${wkBlk.date}"]`);
       const b = col && [...col.querySelectorAll('.week-event-block')].find(x => x.style.top === wkBlk.top && x.style.height === wkBlk.height);
-      if (b) b.classList.add('shd-wk-blk');
+      if (b) { b.classList.add('shd-wk-blk'); return; }
+      wkBlk = null;
     }
+    if (!wkSel) return;
+    const head = document.querySelector(`#weekGrid .week-day-header[data-date="${wkSel}"]`);
+    const col = document.querySelector(`#weekGrid .week-day-col[data-date="${wkSel}"]`);
+    if (head) head.classList.add('shd-wk-sel');
+    if (col) { const box = document.createElement('div'); box.className = 'shd-wk-selbox'; col.appendChild(box); }
   }
   function paintWeek() {
     const cols = document.querySelectorAll('#weekGrid .week-day-col');

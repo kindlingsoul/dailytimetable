@@ -82,7 +82,6 @@
 .week-day-col, .week-day-header{ -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
 
 /* Week view: selected day, and the blush-pink Add button beside Block out dates */
-.week-day-col.shd-wk-sel{ box-shadow:inset 0 0 0 2px var(--accent); background-color:var(--accent-soft); }
 .week-day-header.shd-wk-sel{ outline:2px solid var(--accent); outline-offset:-2px; }
 .shd-wk-actions{ display:flex; align-items:center; gap:8px; }
 .shd-blush{ background:#FBD9E3; color:#8A2F55; border:1.5px solid #F0B2C5; border-radius:10px; font-weight:700; padding:8px 14px; cursor:pointer; box-shadow:0 1px 3px rgba(200,67,111,0.15); }
@@ -93,3 +92,4 @@
   .shd-wk-actions .shd-blush, .shd-wk-actions #blockOutBtn{ width:100%; }
 }
 .week-event-block.shd-wk-blk{ outline:2px solid var(--accent); outline-offset:1px; z-index:5; box-shadow:0 0 0 3px rgba(255,255,255,0.8); }
+.shd-wk-selbox{ position:absolute; left:0; right:0; top:0; bottom:0; border:2px solid var(--accent); border-radius:4px; background:rgba(255,248,230,0.35); pointer-events:none; z-index:3; box-sizing:border-box; }
