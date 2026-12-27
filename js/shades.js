@@ -132,13 +132,21 @@
       bgLayer.appendChild(el);
     }
   }
-  // Which half-hour slot is under this screen height? Measured straight from the grid itself,
-  // so page scroll, the inner scroll box and browser zoom can't throw it off.
-  function slotAt(clientY) {
+  // Which half-hour slot is under this screen height? Measured straight from the grid itself.
+  // On wide screens the whole page is enlarged with CSS "zoom" (see css/tracker.css), so the grid's
+  // on-screen size is bigger than its layout size. gridY() divides that out, so a click always maps
+  // to the row under the pointer at any zoom, scroll position or time of day.
+  function gridY(clientY) {
     const r = calendarGrid.getBoundingClientRect();
-    const m = DAY_START + Math.floor((clientY - r.top - VPAD) / SLOT_H) * SLOT_MIN;
+    const z = (calendarGrid.offsetHeight && r.height) ? r.height / calendarGrid.offsetHeight : 1;
+    return (clientY - r.top) / (z || 1);
+  }
+  function slotAt(clientY) {
+    const m = DAY_START + Math.floor((gridY(clientY) - VPAD) / SLOT_H) * SLOT_MIN;
     return Math.max(DAY_START, Math.min(DAY_END - SLOT_MIN, m));
   }
+  // timetable.js has its own version of this (used when it opens the new-block form); make it zoom-proof too
+  window.minutesFromClientY = minutesFromClientY = function (clientY) { return slotAt(clientY); };
   calendarGrid.addEventListener('click', e => {
     if (e.target.closest('.shd-chip') || e.target.classList.contains('ev-delete')) return;
     if (suppressGridClick) return; // end of a drag / scroll: existing code handles it
@@ -560,8 +568,7 @@
   (function drawByHolding() {
     let timer = null, armed = false, startY = 0, sm = 0, em = 0, ghost = null, pid = null;
     const minAt = y => {
-      const r = calendarGrid.getBoundingClientRect();
-      const m = DAY_START + ((y - r.top - VPAD) / SLOT_H) * SLOT_MIN;
+      const m = DAY_START + ((gridY(y) - VPAD) / SLOT_H) * SLOT_MIN;
       return Math.max(DAY_START, Math.min(DAY_END, Math.round(m / 15) * 15));
     };
     const show = () => {
