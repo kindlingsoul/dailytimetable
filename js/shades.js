@@ -203,7 +203,7 @@
     const cols = document.querySelectorAll('#weekGrid .week-day-col');
     markWeekSel();
     const wh = document.querySelector('#weekViewSection > .calendar-hint');
-    if (wh && !wh.dataset.shd) { wh.dataset.shd = '1'; wh.textContent = 'Tap a day to select it. Double-tap a block to see or edit it, or double-tap free space to add a block or shade. Hold a day for more choices. Blocked-out ranges show as a banner above the week \u2014 click one to edit or remove it.'; }
+    if (wh && !wh.dataset.shd) { wh.dataset.shd = '1'; wh.textContent = 'Tap a day to select it. Tap the name on a shade to edit it. Double-tap a block to see or edit it, or double-tap free space to add a block or shade. Hold a day for more choices. Blocked-out ranges show as a banner above the week \u2014 click one to edit or remove it.'; }
     cols.forEach(col => {
       col.querySelectorAll('.shd-wbg').forEach(n => n.remove());
       const ds = col.dataset.date;
@@ -223,6 +223,8 @@
           lab.className = 'shd-wlab';
           lab.style.color = darkText(s.color);
           lab.textContent = s.label + (r.skipped ? ' \u00B7 off' : '');
+          lab.title = 'Edit this shade';
+          lab.dataset.sid = s.id;
           el.appendChild(lab);
         }
         col.insertBefore(el, col.firstChild); // behind the blocks
@@ -237,6 +239,18 @@
   window.renderWeekView = renderWeekView = async function () { const r = await _renderWeekView.apply(this, arguments); paintWeek(); return r; };
   const _init = init;
   window.init = init = async function () { await _init.apply(this, arguments); await load(); startLive(); paintDay(); paintWeek(); };
+
+  /* ---------- Week view: tap a shade's name to edit it (works on PC and phone) ---------- */
+  ['pointerdown', 'dblclick', 'contextmenu'].forEach(ev => document.addEventListener(ev, e => {
+    if (e.target.closest && e.target.closest('.shd-wlab')) e.stopPropagation();
+  }, true));
+  document.addEventListener('click', e => {
+    const lab = e.target.closest && e.target.closest('.shd-wlab');
+    if (!lab) return;
+    const col = lab.closest('.week-day-col');
+    e.stopPropagation(); e.preventDefault();
+    if (col && lab.dataset.sid) openEditor(lab.dataset.sid, col.dataset.date);
+  }, true);
 
   /* ---------- the editor ---------- */
   let overlay = null;

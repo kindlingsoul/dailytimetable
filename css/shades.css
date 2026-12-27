@@ -15,7 +15,7 @@
 
 /* Week view (read only) */
 .shd-wbg{ position:absolute; left:0; right:0; pointer-events:none; overflow:hidden; }
-.shd-wlab{ position:absolute; top:1px; right:2px; font-size:8.5px; font-weight:700; line-height:1.1; background:rgba(255,255,255,0.55); border-radius:4px; padding:0 3px; max-width:90%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.shd-wlab{ pointer-events:auto; cursor:pointer; z-index:6; position:absolute; top:1px; right:2px; font-size:8.5px; font-weight:700; line-height:1.1; background:rgba(255,255,255,0.55); border-radius:4px; padding:0 3px; max-width:90%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 
 /* "+ Add" menu */
 .shd-addwrap{ position:relative; display:inline-block; }
