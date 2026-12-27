@@ -37,6 +37,27 @@
   if (grid) grid.addEventListener('click', e => { if (e.target.closest('.mini-cal-day')) setCal(false); });
   if (today) today.addEventListener('click', () => setCal(false));
 
+
+  /* ---------- small "i" button: the how-to-tap help shows only when you tap it ---------- */
+  (function infoHint() {
+    const row = document.querySelector('.calendar-hint-row');
+    const hint = row && row.querySelector('.calendar-hint');
+    if (!row || !hint || row.querySelector('.info-btn')) return;
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'info-btn'; btn.textContent = 'i';
+    btn.setAttribute('aria-label', 'How to use the timetable'); btn.setAttribute('aria-expanded', 'false');
+    const pop = document.createElement('div');
+    pop.className = 'info-pop';
+    pop.appendChild(hint);                 // the same text, now inside the pop-up
+    row.insertBefore(btn, row.firstChild);
+    row.appendChild(pop);
+    const set = open => { pop.classList.toggle('open', open); btn.setAttribute('aria-expanded', open ? 'true' : 'false'); };
+    btn.addEventListener('click', e => { e.stopPropagation(); set(!pop.classList.contains('open')); });
+    pop.addEventListener('click', e => e.stopPropagation());
+    document.addEventListener('click', () => set(false));
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') set(false); });
+  })();
+
   // The to-do list used to be stretched to match the calendar's height; the calendar is a pop-up now, so don't.
   if (typeof syncChecklistHeight === 'function') {
     window.syncChecklistHeight = syncChecklistHeight = function () { if (section) section.style.height = 'auto'; };

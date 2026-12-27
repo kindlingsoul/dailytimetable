@@ -19,7 +19,7 @@
 
 /* "+ Add" menu */
 .shd-addwrap{ position:relative; display:inline-block; }
-.shd-menu{ display:none; position:absolute; right:0; top:110%; z-index:60; min-width:150px; background:#fff; border:1px solid var(--line); border-radius:12px; box-shadow:0 6px 20px rgba(0,0,0,0.15); overflow:hidden; }
+.shd-menu{ display:none; position:absolute; left:0; top:110%; z-index:60; min-width:150px; background:#fff; border:1px solid var(--line); border-radius:12px; box-shadow:0 6px 20px rgba(0,0,0,0.15); overflow:hidden; }
 .shd-menu.show{ display:block; }
 .shd-menu button{ display:block; width:100%; text-align:left; font-size:13.5px; padding:11px 14px; border:0; border-radius:0; background:#fff; color:var(--ink); cursor:pointer; }
 .shd-menu button:hover{ background:var(--stamp-soft); }
@@ -73,3 +73,10 @@
 .shd-sheet{ max-height:calc(100vh - 100px); }
 .block-range-form{ max-height:calc(100vh - 100px); }
 .settings-panel{ max-height:min(80vh, calc(100vh - 120px)); }
+
+/* Week view long-press / right-click menu */
+.shd-ctx{ position:fixed; z-index:400; min-width:190px; background:#fff; border:1px solid var(--line); border-radius:12px; box-shadow:0 8px 24px rgba(0,0,0,0.25); overflow:hidden; }
+.shd-ctx-title{ padding:8px 14px 4px; font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
+.shd-ctx button{ display:block; width:100%; text-align:left; font-size:14px; padding:12px 14px; border:0; border-radius:0; background:#fff; color:var(--ink); cursor:pointer; }
+.shd-ctx button:hover{ background:var(--stamp-soft); }
+.week-day-col, .week-day-header{ -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }

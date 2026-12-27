@@ -347,6 +347,126 @@
     });
   }
 
+  /* ---------- "+ Add" menu in the Week view ---------- */
+  function weekDefaultDate() {
+    const t = isoToday();
+    return (typeof currentWeekDates !== 'undefined' && currentWeekDates.length)
+      ? (currentWeekDates.includes(t) ? t : currentWeekDates[0]) : t;
+  }
+  // Small box that asks "which day?", then opens that day's block form
+  function askDayThenAddBlock() {
+    closeEditor();
+    overlay = document.createElement('div');
+    overlay.className = 'shd-modal';
+    overlay.innerHTML = `<div class="shd-sheet"><h2>Add a block</h2>
+      <label>Which day?</label><input type="date" id="shdWkDate" value="${weekDefaultDate()}">
+      <p class="shd-err" id="shdWkErr"></p>
+      <div class="shd-acts"><span style="flex:1"></span><button type="button" class="shd-btn" id="shdWkCan">Cancel</button><button type="button" class="shd-btn shd-fill" id="shdWkGo">Next</button></div></div>`;
+    document.body.appendChild(overlay);
+    overlay.addEventListener('click', e => { if (e.target === overlay) closeEditor(); });
+    overlay.querySelector('#shdWkCan').onclick = closeEditor;
+    overlay.querySelector('#shdWkGo').onclick = async () => {
+      const d = overlay.querySelector('#shdWkDate').value;
+      if (!d) { overlay.querySelector('#shdWkErr').textContent = 'Pick a day.'; return; }
+      closeEditor();
+      await goToDayFromWeek(d);                      // opens that day in the Day view
+      if (currentDayLocked) { statusMsg.textContent = `This day is locked (${currentDayLockLabel}) \u2014 timetable editing is disabled.`; return; }
+      openDrawer({ start: 9 * 60, end: 10 * 60, category: categories[0] ? categories[0].name : 'Other', activity: '', note: '' }, window.innerHeight / 2);
+    };
+  }
+  function weekAddButton() {
+    const host = document.querySelector('.week-view-header');
+    const before = document.getElementById('blockOutBtn');
+    if (!host || !before || document.getElementById('shdWkAddWrap')) return;
+    const wrap = document.createElement('div');
+    wrap.id = 'shdWkAddWrap';
+    wrap.className = 'shd-addwrap';
+    wrap.innerHTML = `<button type="button" class="secondary" id="shdWkAddBtn" aria-haspopup="true">\uFF0B Add</button>
+      <div class="shd-menu" id="shdWkMenu"><button type="button" id="shdWkBlock">\u25AD Add block</button><button type="button" id="shdWkShade">\u2592 Add shade</button></div>`;
+    host.insertBefore(wrap, before);
+    const menu = wrap.querySelector('#shdWkMenu');
+    wrap.querySelector('#shdWkAddBtn').addEventListener('click', e => { e.stopPropagation(); menu.classList.toggle('show'); });
+    document.addEventListener('click', () => menu.classList.remove('show'));
+    wrap.querySelector('#shdWkShade').addEventListener('click', () => openEditor(null, weekDefaultDate()));
+    wrap.querySelector('#shdWkBlock').addEventListener('click', askDayThenAddBlock);
+  }
+
+  /* ---------- Week view: long-press (or right-click) a day -> Open day / Add block / Add shade ---------- */
+  (function weekLongPress() {
+    const grid = document.getElementById('weekGrid');
+    if (!grid) return;
+    let timer = null, sx = 0, sy = 0, pid = null, ctx = null, shownAt = 0, swallow = false;
+    const closeCtx = () => { if (ctx) { ctx.remove(); ctx = null; } };
+    function minutesAt(col, clientY) {
+      const r = col.getBoundingClientRect();
+      const full = col.offsetHeight || r.height;                     // un-zoomed height (phone zoom scales the grid)
+      const y = (clientY - r.top) / (r.height || 1) * full;
+      const m = DAY_START + ((y - WEEK_VPAD) / WEEK_SLOT_H) * SLOT_MIN;
+      return Math.max(DAY_START, Math.min(DAY_END - SLOT_MIN, Math.floor(m / SLOT_MIN) * SLOT_MIN));
+    }
+    function showMenu(date, startMin, x, y) {
+      closeCtx();
+      shownAt = Date.now();
+      const nice = new Date(date + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+      ctx = document.createElement('div');
+      ctx.className = 'shd-ctx';
+      ctx.innerHTML = `<div class="shd-ctx-title">${esc(nice)}</div>
+        <button type="button" data-a="open">\uD83D\uDCC5 Open day view</button>
+        <button type="button" data-a="block">\u25AD Add block</button>
+        <button type="button" data-a="shade">\u2592 Add shade</button>`;
+      document.body.appendChild(ctx);
+      const w = ctx.offsetWidth, h = ctx.offsetHeight, m = 8;      // keep it fully on screen
+      ctx.style.left = Math.max(m, Math.min(x - w / 2, window.innerWidth - w - m)) + 'px';
+      ctx.style.top = Math.max(m, Math.min(y + 6, window.innerHeight - h - m)) + 'px';
+      ctx.addEventListener('pointerdown', e => e.stopPropagation());
+      ctx.addEventListener('click', async e => {
+        const b = e.target.closest('button[data-a]'); if (!b) return;
+        e.stopPropagation();
+        const a = b.dataset.a; closeCtx();
+        if (a === 'shade') { openEditor(null, date, { start: startMin, end: Math.min(startMin + 60, DAY_END) }); return; }
+        await goToDayFromWeek(date);
+        if (a === 'block') {
+          if (currentDayLocked) { statusMsg.textContent = `This day is locked (${currentDayLockLabel}) \u2014 timetable editing is disabled.`; return; }
+          openDrawer({ start: startMin, end: Math.min(DAY_END, startMin + 60), category: categories[0] ? categories[0].name : 'Other', activity: '', note: '' }, window.innerHeight / 2);
+        }
+      });
+    }
+    const target = e => {
+      const col = e.target.closest('.week-day-col'), head = e.target.closest('.week-day-header');
+      if (col) return { date: col.dataset.date, col };
+      if (head && head.dataset.date) return { date: head.dataset.date, col: null };
+      return null;
+    };
+    const fire = (t, x, y) => {
+      swallow = true; setTimeout(() => { swallow = false; }, 700);   // the release must not also open the day
+      if (navigator.vibrate) { try { navigator.vibrate(15); } catch (er) {} }
+      showMenu(t.date, t.col ? minutesAt(t.col, y) : 9 * 60, x, y);
+    };
+    grid.addEventListener('pointerdown', e => {
+      closeCtx();
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      const t = target(e); if (!t) return;
+      clearTimeout(timer); pid = e.pointerId; sx = e.clientX; sy = e.clientY;
+      timer = setTimeout(() => { timer = null; fire(t, sx, sy); }, LONG_PRESS_MS);
+    });
+    grid.addEventListener('pointermove', e => {
+      if (timer && e.pointerId === pid && Math.hypot(e.clientX - sx, e.clientY - sy) > 8) { clearTimeout(timer); timer = null; }
+    });
+    const stop = () => { clearTimeout(timer); timer = null; };
+    grid.addEventListener('pointerup', stop);
+    grid.addEventListener('pointercancel', stop);
+    grid.addEventListener('contextmenu', e => {                       // desktop right-click (and some phones' long hold)
+      const t = target(e); if (!t) return;
+      e.preventDefault(); stop();
+      if (Date.now() - shownAt < 900) return;                         // the long-press already showed it
+      fire(t, e.clientX, e.clientY);
+    });
+    grid.addEventListener('click', e => { if (swallow) { e.stopImmediatePropagation(); e.preventDefault(); swallow = false; } }, true);
+    document.addEventListener('pointerdown', e => { if (ctx && !ctx.contains(e.target)) closeCtx(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeCtx(); });
+    window.addEventListener('scroll', closeCtx, true);
+  })();
+
   /* ---------- hold + drag on an empty slot to draw a shade ---------- */
   (function drawByHolding() {
     let timer = null, armed = false, startY = 0, sm = 0, em = 0, ghost = null, pid = null;
@@ -414,6 +534,7 @@
   window.Shades = { load, openEditor, paintDay, paintWeek };
 
   addButton();
+  weekAddButton();
   // If the app already signed in before this file ran (rare), catch up now.
   if (typeof currentUid !== 'undefined' && currentUid) load().then(() => { startLive(); paintDay(); paintWeek(); });
 })();
