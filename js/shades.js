@@ -132,6 +132,13 @@
       bgLayer.appendChild(el);
     }
   }
+  // Which half-hour slot is under this screen height? Measured straight from the grid itself,
+  // so page scroll, the inner scroll box and browser zoom can't throw it off.
+  function slotAt(clientY) {
+    const r = calendarGrid.getBoundingClientRect();
+    const m = DAY_START + Math.floor((clientY - r.top - VPAD) / SLOT_H) * SLOT_MIN;
+    return Math.max(DAY_START, Math.min(DAY_END - SLOT_MIN, m));
+  }
   calendarGrid.addEventListener('click', e => {
     if (e.target.closest('.shd-chip') || e.target.classList.contains('ev-delete')) return;
     if (suppressGridClick) return; // end of a drag / scroll: existing code handles it
@@ -139,13 +146,19 @@
     let key, sel;
     if (blk) { key = 'b' + blk.dataset.id; sel = { type: 'blk', id: blk.dataset.id }; }
     else if (e.target === calendarGrid || e.target === linesLayer || e.target === eventsLayer) {
-      const m = minutesFromClientY(e.clientY);
+      const m = slotAt(e.clientY);
       key = 's' + m; sel = { type: 'slot', start: m };
     } else return;
     const now = Date.now();
     if (lastTap.k === key && now - lastTap.t < DOUBLE_MS && Math.abs(e.clientY - lastTap.y) < 20) {
       lastTap = { k: null, t: 0, y: 0 };
-      return; // double tap: let timetable.js open the block form / editor
+      if (sel.type === 'slot') {
+        // add a block on exactly the slot that was selected (our own measurement, so it always matches the gold box)
+        e.stopImmediatePropagation();
+        if (currentDayLocked) { statusMsg.textContent = `This day is locked (${currentDayLockLabel}) \u2014 timetable editing is disabled.`; return; }
+        openDrawer({ start: sel.start, end: Math.min(DAY_END, sel.start + SLOT_MIN), category: categories[0] ? categories[0].name : 'Other', activity: '', note: '' }, e.clientY);
+      }
+      return; // double tap on a block: let timetable.js open its form
     }
     lastTap = { k: key, t: now, y: e.clientY };
     e.stopImmediatePropagation(); // single tap: select only
