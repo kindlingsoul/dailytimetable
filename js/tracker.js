@@ -355,6 +355,7 @@
     unsubs.forEach(u => { try { u(); } catch (e) {} });
     unsubs = [];
     habits = []; logs = {}; goals = []; ledger = []; seeded = false;
+    fitness.reset();
     if (window.Finance) Finance.stop();
   }
 
@@ -1355,31 +1356,10 @@
   const renderSummary = () => summary.render();
   const periodRange = (mode, offset) => summary.periodRange(mode, offset);
 
-  // ---------- Fitness page ----------
-  // Garmin fills this in from January. Until then only "days you exercised" is real
-  // (from the Move habit); the rest shows what will appear. No extra Firestore reads.
-  function renderFitness() {
-    const el = $('trkFitnessPage'); if (!el) return;
-    const today = todayStr();
-    const range = periodRange('week', 0);
-    const days = datesIn(range.start, range.end).filter(d => d <= today);
-    const moveDays = days.filter(d => isDone('move', d)).length;
-    const last30 = datesIn(addDays(today, -29), today).filter(d => isDone('move', d)).length;
-    const wait = (title, sub, what) => `<section class="trk-card trk-fit-card"><div class="trk-head"><h3>${title}</h3><span class="trk-sub">${sub}</span></div>
-        <div class="trk-fit-empty"><b>--</b><span>${what}</span></div></section>`;
-    el.innerHTML = `
-      <div class="trk-head"><h2>Fitness</h2><span class="trk-pill-gold">Garmin · January</span></div>
-      <p class="trk-note">Your watch links up in January, then these fill in by themselves every hour. The game only sees your habit ticks, never these details.</p>
-      <div class="trk-fit-grid">
-        <section class="trk-card"><div class="trk-head"><h3>Days you exercised</h3><span class="trk-sub">from your Move ticks</span></div>
-          <div class="trk-fit-row"><div><b>${moveDays} of ${days.length}</b><span>this week</span></div><div><b>${last30}</b><span>last 30 days</span></div><div><b>${shownStreak('move', today)}</b><span>day streak</span></div></div></section>
-        ${wait('Top 5 exercises', 'last 30 days', 'Running, yoga, strength and so on, with how often and how far')}
-        ${wait('Steps', 'a day on average', 'Daily steps against your goal, Monday to Sunday')}
-        ${wait('Sleep', 'a night on average', 'Hours slept each night this week')}
-        ${wait('Resting heart rate', 'weekly average', 'Trend over the last 8 weeks')}
-        ${wait('Weight', 'weekly average', 'Trend over the last 8 weeks, from a Garmin scale or Garmin Connect')}
-      </div>`;
-  }
+  // ---------- Fitness page: lives in js/tracker-fitness.js ----------
+  // It reads the days GarminSync saved (users/{uid}/fitness/{date}) once, when you first open the Fitness tab.
+  const fitness = TrkFitness({ $, esc, todayStr, addDays, datesIn, col });
+  const renderFitness = () => fitness.render();
 
   // The coin ledger now lives on its own page (ledger.html + js/ledger.js).
   // We leave it a copy of the coin list here, so that page opens without reading Firestore again.
@@ -1448,6 +1428,7 @@
     else if (act === 'ssave') addStep(b.dataset.goal);
     else if (act === 'sdel') deleteStep(b.dataset.goal, b.dataset.step);
     else if (/^(smode|spick|spickmonth|spickgo|sstep)$/.test(act)) summary.click(act, b);
+    else if (act === 'fit-refresh') fitness.click(act);
     else if (act === 'gdel') deleteGoal(b.dataset.id);
   }
   function onInput(e) {
@@ -1465,6 +1446,7 @@
   }
   function goToPage(i) {
     page = i; renderPills();
+    if (i === 3) fitness.ensureLoaded();
   }
 
   // ---------- Timetable | Tracker switch ----------

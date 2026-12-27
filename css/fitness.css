@@ -1,0 +1,18 @@
+/* fitness.css: extra bits for the Fitness page (js/tracker-fitness.js). Pink and gold like the rest. */
+.fit-sync{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:4px 0 10px; }
+.fit-sync .trk-note{ margin:0; flex:1 1 220px; }
+.fit-err{ color:#B3243B; }
+.fit-bars{ display:flex; align-items:flex-end; gap:6px; height:120px; padding-top:6px; }
+.fit-col{ flex:1 1 0; min-width:0; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:3px; }
+.fit-bar{ width:100%; max-width:34px; background:#E9A9BD; border-radius:6px 6px 2px 2px; min-height:0; }
+.fit-bar.hit{ background:#D9A93C; }
+.fit-bar.none{ background:transparent; }
+.fit-val{ font-size:10px; color:var(--trk-muted,#7A6A70); height:12px; line-height:12px; }
+.fit-day{ font-size:11px; color:var(--trk-muted,#7A6A70); }
+.fit-line{ width:100%; height:auto; display:block; margin-top:4px; }
+.fit-line polyline{ fill:none; stroke:#D9738F; stroke-width:2.5; stroke-linejoin:round; stroke-linecap:round; }
+.fit-line circle{ fill:#D9A93C; }
+.fit-range{ display:flex; justify-content:space-between; font-size:11px; color:var(--trk-muted,#7A6A70); }
+.fit-top{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; }
+.fit-top li{ display:flex; justify-content:space-between; gap:8px; font-size:14px; }
+.fit-top li span{ color:var(--trk-muted,#7A6A70); font-size:12px; text-align:right; }
