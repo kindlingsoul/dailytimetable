@@ -63,6 +63,8 @@
 .hdr-actions .trk-coin b{ font-size:16px; }
 .hdr-actions .trk-coin-today{ font-size:11px; font-family:'IBM Plex Mono',monospace; white-space:nowrap; }
 @media (max-width: 600px){
-  .hdr-actions{ flex-wrap:wrap; justify-content:flex-end; width:100%; }
-  .hdr-actions .trk-coin{ flex:1 0 100%; justify-content:center; order:-1; }
+  /* phone: chip stays on the same row as Sign out and the cog, about the same size; "+0 today" is hidden */
+  .hdr-actions{ flex-wrap:nowrap; }
+  .hdr-actions .trk-coin{ padding:0 8px; gap:5px; }
+  .hdr-actions .trk-coin-today{ display:none; }
 }
