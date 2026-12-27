@@ -93,3 +93,6 @@
 }
 .week-event-block.shd-wk-blk{ outline:2px solid var(--accent); outline-offset:1px; z-index:5; box-shadow:0 0 0 3px rgba(255,255,255,0.8); }
 .shd-wk-selbox{ position:absolute; left:0; right:0; top:0; bottom:0; border:2px solid var(--accent); border-radius:4px; background:rgba(255,248,230,0.35); pointer-events:none; z-index:3; box-sizing:border-box; }
+
+.shd-stop{ margin-top:12px; padding:10px; border-radius:12px; background:var(--stamp-soft); }
+.shd-stop .shd-hint{ margin:6px 0 0; }

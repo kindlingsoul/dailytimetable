@@ -35,12 +35,18 @@
     return (r * 0.299 + g * 0.587 + b * 0.114) > 150 ? '#6a4a14' : '#7d2a4d';
   }
   const isoToday = () => ymd(new Date());
+  const niceDate = ds => new Date(ds + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  const dayBefore = ds => { const d = new Date(ds + 'T00:00:00'); d.setDate(d.getDate() - 1); return ymd(d); };
   const selectedDate = () => (typeof calendarDate !== 'undefined' && calendarDate.value) || isoToday();
 
   /* ---------- which shade shows on which date ---------- */
   function shadeOn(s, ds) {
     if (s.once) { if (s.once !== ds) return null; }
-    else if (!(s.days || []).includes(dowOf(ds))) return null;
+    else {
+      if (!(s.days || []).includes(dowOf(ds))) return null;
+      if (s.from && ds < s.from) return null;     // before it started
+      if (s.until && ds > s.until) return null;   // after it was stopped
+    }
     const o = (s.over || {})[ds];
     return { skipped: !!(s.skips || {})[ds], start: o ? o.start : s.start, end: o ? o.end : s.end };
   }
@@ -239,6 +245,7 @@
   function openEditor(id, date, preset) {
     closeEditor();
     const isNew = id == null;
+    const stopDate = date || selectedDate();
     const base = { id: 'sh' + Date.now(), label: '', start: 9 * 60, end: 18 * 60, days: [], once: date || selectedDate(), color: PRESETS[0], strength: 28, skips: {}, over: {} };
     const s = isNew ? Object.assign(base, preset || {}) : JSON.parse(JSON.stringify(shades.find(x => x.id === id) || base));
     s.skips = s.skips || {}; s.over = s.over || {}; s.days = s.days || [];
@@ -254,14 +261,17 @@
       <div id="shdOneBox"><label>Which day</label><input type="date" id="shdDate" value="${esc(s.once || date || selectedDate())}"></div>
       <div id="shdRepBox"><label>Repeats on</label>
         <div class="shd-chips" id="shdDays">${DN.map((n, i) => `<button type="button" class="shd-pill" data-i="${i}">${n}</button>`).join('')}</div>
-        <div class="shd-chips" style="margin-top:6px"><button type="button" class="shd-pill" data-q="wk">Weekdays</button><button type="button" class="shd-pill" data-q="all">Every day</button></div></div>
+        <div class="shd-chips" style="margin-top:6px"><button type="button" class="shd-pill" data-q="wk">Weekdays</button><button type="button" class="shd-pill" data-q="all">Every day</button></div>
+        <div class="shd-row"><div><label>Starts</label><input type="date" id="shdFrom" value="${esc(s.from || '')}"></div><div><label>Ends (optional)</label><input type="date" id="shdUntil" value="${esc(s.until || '')}"></div></div>
+      </div>
       <label>Colour</label>
       <div class="shd-sw" id="shdSw">${PRESETS.map(c => `<button type="button" data-c="${c}" style="background:${c}"></button>`).join('')}<input type="color" id="shdCol" value="${s.color}" title="Your own colour"></div>
       <label>Strength: <span id="shdStr">${s.strength}</span>%</label>
       <input type="range" id="shdR" min="8" max="60" value="${s.strength}">
       <div class="shd-prev" id="shdPrev"><div class="shd-pbg"><span></span></div><div class="shd-pblk">A block<br><small>sits on top</small></div></div>
       ${isNew ? '' : `<div class="shd-days-off"><p>Days off</p>
-        <div class="shd-chips"><button type="button" class="shd-btn" id="shdSkip">Skip for\u2026</button><button type="button" class="shd-btn" id="shdChg">Change for\u2026</button></div>
+        <div class="shd-chips"><button type="button" class="shd-btn" id="shdSkip">Skip for\u2026</button><button type="button" class="shd-btn" id="shdChg">Change for\u2026</button><button type="button" class="shd-btn" id="shdStop">Stop repeating from ${esc(niceDate(stopDate))}</button></div>
+        <p class="shd-hint" id="shdStopHint">"Stop repeating" ends this shade from ${esc(niceDate(stopDate))}. Earlier days keep it. Nothing else changes: your blocks, other shades and one-day shades stay as they are.</p>
         <div id="shdPick"></div></div>`}
       <p class="shd-err" id="shdErr"></p>
       <div class="shd-acts">${isNew ? '' : '<button type="button" class="shd-btn shd-danger" id="shdDel">Delete</button>'}<span style="flex:1"></span><button type="button" class="shd-btn" id="shdCan">Cancel</button><button type="button" class="shd-btn shd-fill" id="shdSave">Save</button></div>
@@ -290,10 +300,11 @@
       $('shdOne').classList.toggle('on', o); $('shdRep').classList.toggle('on', !o);
       $('shdOneBox').style.display = o ? 'block' : 'none';
       $('shdRepBox').style.display = o ? 'none' : 'block';
+      if ($('shdStop')) { $('shdStop').style.display = o ? 'none' : ''; $('shdStopHint').style.display = o ? 'none' : ''; }
     };
     setMode(one);
     $('shdOne').onclick = () => setMode(true);
-    $('shdRep').onclick = () => setMode(false);
+    $('shdRep').onclick = () => { setMode(false); if (!$('shdFrom').value && isNew) $('shdFrom').value = $('shdDate').value || stopDate; };
     const syncDays = () => [...$('shdDays').children].forEach(b => b.classList.toggle('on', s.days.includes(+b.dataset.i)));
     syncDays();
     $('shdDays').onclick = e => {
@@ -308,8 +319,14 @@
       s.start = fromTime($('shdS').value); s.end = fromTime($('shdE').value);
       if (s.start < DAY_START) s.start = DAY_START;
       if (s.end <= s.start) { $('shdErr').textContent = 'The end time must be after the start time.'; return false; }
-      if (one) { s.once = $('shdDate').value; if (!s.once) { $('shdErr').textContent = 'Pick which day.'; return false; } }
-      else { s.once = null; if (!s.days.length) { $('shdErr').textContent = 'Pick at least one day to repeat on.'; return false; } }
+      if (one) { s.once = $('shdDate').value; delete s.from; delete s.until; if (!s.once) { $('shdErr').textContent = 'Pick which day.'; return false; } }
+      else {
+        s.once = null;
+        if (!s.days.length) { $('shdErr').textContent = 'Pick at least one day to repeat on.'; return false; }
+        s.from = $('shdFrom').value || null; s.until = $('shdUntil').value || null;
+        if (!s.from) delete s.from; if (!s.until) delete s.until;
+        if (s.from && s.until && s.until < s.from) { $('shdErr').textContent = 'The end day must not be before the start day.'; return false; }
+      }
       $('shdErr').textContent = '';
       return true;
     };
@@ -317,6 +334,16 @@
       const i = shades.findIndex(x => x.id === s.id);
       if (i < 0) shades.push(s); else shades[i] = s;
       paintDay(); paintWeek(); save();
+    };
+    if ($('shdStop')) $('shdStop').onclick = () => {
+      if (!commitForm()) return;
+      if (s.once) { $('shdErr').textContent = 'Only repeating shades can be stopped. Use Delete for a one-day shade.'; return; }
+      if (s.from && stopDate <= s.from) { $('shdErr').textContent = 'That is the first day of this shade, so there is nothing to keep. Use Delete instead.'; return; }
+      s.until = dayBefore(stopDate);
+      Object.keys(s.skips).forEach(k => { if (k >= stopDate) delete s.skips[k]; });   // tidy up this shade's own day-offs after the stop
+      Object.keys(s.over).forEach(k => { if (k >= stopDate) delete s.over[k]; });
+      store(); closeEditor();
+      if (typeof statusMsg !== 'undefined') statusMsg.textContent = `"${s.label}" now stops repeating from ${niceDate(stopDate)}.`;
     };
     $('shdCan').onclick = closeEditor;
     $('shdSave').onclick = () => { if (!commitForm()) return; store(); closeEditor(); };
@@ -329,7 +356,7 @@
     const picker = mode => {
       if (!commitForm()) return;
       const skip = mode === 'skip';
-      const applies = k => s.once ? k === s.once : s.days.includes(dowOf(k));
+      const applies = k => !!shadeOn(s, k);
       const sel = new Set(skip ? Object.keys(s.skips) : (date && applies(date) ? [date] : []));
       let m = new Date((date || selectedDate()) + 'T00:00:00'); m = new Date(m.getFullYear(), m.getMonth(), 1);
       let tS = s.start, tE = s.end;
