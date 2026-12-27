@@ -1352,9 +1352,11 @@
     $, esc, pad, toStr, todayStr, addDays, shortDay, isFrozen, isDone, freqOf, weekStartOf, weekMet,
     habitById, shownStreak, streakLabel, dueLabel, goalPercent,
     habits: () => habits, ledger: () => ledger, goals: () => goals, logs: () => logs,
-    fitness: () => fitness
+    fitness: () => fitness,
+    finance: () => window.Finance || null
   });
   const renderSummary = () => summary.render();
+  if (window.Finance && Finance.onLoad) Finance.onLoad(() => renderSummary());
   const periodRange = (mode, offset) => summary.periodRange(mode, offset);
 
   // ---------- Fitness page: lives in js/tracker-fitness.js ----------

@@ -491,7 +491,7 @@ async function load(){
   needsSetup=!hasPlan&&!Object.keys(pots).length&&!Object.keys(months).length;
   loaded=true;
  }catch(err){loadErr='Could not load your finance data. Check your connection and try again.'}
- loading=false;render()}
+ loading=false;render();if(onLoadCb)try{onLoadCb()}catch(e){}}
 function startEmpty(){setCats();PLANS=[{from:0,inc:[],fix:[],sub:[],sav:[],ln:[]}];POTS={};MONTHS={};LOANS=[];needsSetup=false;state.mi=todayMi();render();flush()}
 function importFile(f){
  if(!f)return;
@@ -525,5 +525,25 @@ function stop(){
  PLANS=[{from:0,inc:[],fix:[],sub:[],sav:[],ln:[]}];POTS={};MONTHS={};LOANS=[];setCats();
  state.view='home';state.pot='month';state.mi=todayMi();
  if(H)render()}
-window.Finance={init,open,stop};
+let onLoadCb=null;
+function isoAdd(d,n){const t=new Date(d+'T00:00:00Z');t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10)}
+// Money numbers for the Summary page card (start/end are ISO dates, both included). Reads only what is loaded.
+function summary(start,end){
+ if(!loaded){if(!loadErr)open();return {state:loadErr?'error':'loading'}}
+ if(needsSetup)return {state:'setup'};
+ let spent=0,back=0,rev=0,saved=0,budget=0;const cats={};
+ const [sy,sm]=[Number(start.slice(0,4)),Number(start.slice(5,7))-1],[ey,em]=[Number(end.slice(0,4)),Number(end.slice(5,7))-1];
+ for(let mi=Math.max(0,miOf(sy,sm));mi<=miOf(ey,em);mi++){
+  const [y,m]=miToYM(mi),first=y+'-'+String(m+1).padStart(2,'0')+'-01',dim=new Date(y,m+1,0).getDate(),last=y+'-'+String(m+1).padStart(2,'0')+'-'+String(dim).padStart(2,'0');
+  const a=start>first?start:first,b=end<last?end:last;if(a>b)continue;
+  const ov=Math.round((new Date(b+'T00:00:00Z')-new Date(a+'T00:00:00Z'))/864e5)+1,M=MONTHS[mi]||blankMonth(mi);
+  budget+=bud(M)*ov/dim;
+  const whole=start<=first&&end>=last; // a whole month counts everything recorded on that month's page, even rows dated a few days outside it
+  M.exp.forEach(e=>{if(whole||(e[0]>=start&&e[0]<=end)){const v=e[3]-e[6];spent+=v;cats[e[2]]=(cats[e[2]]||0)+v}});
+  (M.rev||[]).forEach(r=>{if(whole||(r[0]>=start&&r[0]<=end))rev+=r[2]})}
+ Object.keys(POTS).forEach(k=>(POTS[k].sav||[]).forEach(r=>{if(r[0]>=start&&r[0]<=end)saved+=r[2]}));
+ const r2=x=>Math.round(x*100)/100;
+ const list=Object.keys(cats).filter(k=>cats[k]>0.005).map(k=>[k,r2(cats[k]),YCOL[k]||'#9a8a93']).sort((x,y)=>y[1]-x[1]);
+ return {state:'ready',spent:r2(spent),budget:r2(budget),rev:r2(rev),left:r2(budget+rev-spent),saved:r2(saved),cats:list}}
+window.Finance={init,open,stop,summary,onLoad:fn=>{onLoadCb=fn}};
 })();

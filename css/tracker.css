@@ -301,3 +301,13 @@
 .goal-flag{ font-size:11px; color:var(--trk-pink-dark); background:var(--trk-pink-soft); border:1px solid var(--trk-pink-line); border-radius:999px; padding:2px 8px; white-space:nowrap; }
 .check-item .goal-link-btn, .check-item .habit-link-btn{ color:var(--trk-gold-text); }
 
+/* Money card on the Summary page (numbers from js/finance.js) */
+.mny-big{ font-size:26px; font-weight:700; line-height:1.15; }
+.mny-big small{ font-size:12px; font-weight:600; color:var(--trk-muted,#7A6A70); }
+.mny-pie-wrap{ display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+.mny-pie{ width:120px; height:120px; border-radius:50%; position:relative; flex:none; }
+.mny-pie span{ position:absolute; inset:30px; border-radius:50%; background:#fff; display:flex; align-items:center; justify-content:center; font-size:11px; color:var(--trk-muted,#7A6A70); }
+.mny-legend{ flex:1 1 130px; min-width:0; display:grid; gap:3px; font-size:12px; }
+.mny-legend > div{ display:flex; justify-content:space-between; gap:8px; }
+.mny-legend i{ display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:5px; }
+.mny-tiles{ grid-template-columns:repeat(2, minmax(0, 1fr)); }
