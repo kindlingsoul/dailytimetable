@@ -998,8 +998,8 @@
           <button type="button" role="tab" data-act="page" data-page="1">Tasks</button>
           <button type="button" role="tab" data-act="page" data-page="2">Goals</button>
           <button type="button" role="tab" data-act="page" data-page="3">Fitness</button>
-          <button type="button" role="tab" data-act="page" data-page="4">Summary</button>
-          <button type="button" role="tab" data-act="page" data-page="5">Finance</button>
+          <button type="button" role="tab" data-act="page" data-page="4">Finance</button>
+          <button type="button" role="tab" data-act="page" data-page="5">Summary</button>
           <button type="button" class="trk-foldbtn" data-act="fold" aria-label="Fold the tab row">&#9652; Fold</button>
         </div>
         <button type="button" class="trk-slim" id="trkSlim" data-act="unfold" aria-label="Show all tabs" style="display:none;"><span id="trkSlimName">Habits</span><span>&#9662; All tabs</span></button>
@@ -1008,8 +1008,8 @@
           <section class="trk-page" aria-label="Tasks" id="trkTasksPage"></section>
           <section class="trk-page" aria-label="Goals" id="trkGoalsPage"></section>
           <section class="trk-page trk-page-wide" aria-label="Fitness" id="trkFitnessPage"></section>
-          <section class="trk-page trk-page-wide" aria-label="Summary" id="trkSummaryPage"></section>
           <section class="trk-page trk-page-wide" aria-label="Finance" id="trkFinancePage"></section>
+          <section class="trk-page trk-page-wide" aria-label="Summary" id="trkSummaryPage"></section>
         </div>
         <div class="trk-dots" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
       </div>`;
@@ -1017,8 +1017,30 @@
     root.addEventListener('click', onClick);
     root.addEventListener('input', onInput);
     root.addEventListener('change', onInput);
+    wireSwipe();
     renderPills();
     renderAll();
+  }
+
+  // Optional swipe: a quick left or right swipe on the pages or the dots jumps straight to the next or
+  // previous tab. No sliding, no sideways scrolling. Ignored on text boxes and sliders so they still work.
+  function wireSwipe() {
+    const zones = [$('trkPages'), document.querySelector('#trackerSection .trk-dots')];
+    let x0 = 0, y0 = 0, t0 = 0, live = false;
+    zones.forEach(z => {
+      if (!z) return;
+      z.addEventListener('touchstart', (e) => {
+        live = e.touches.length === 1 && !e.target.closest('input, select, textarea, [contenteditable], .trk-pick');
+        if (live) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now(); }
+      }, { passive: true });
+      z.addEventListener('touchend', (e) => {
+        if (!live) return; live = false;
+        const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
+        if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5 || Date.now() - t0 > 700) return;
+        const next = page + (dx < 0 ? 1 : -1);
+        if (next >= 0 && next < PAGE_NAMES.length) goToPage(next);
+      }, { passive: true });
+    });
   }
 
   function renderAll() { renderBalance(); renderAlert(); renderHabits(); renderTasks(); renderGoals(); renderSummary(); renderFitness(); }
@@ -1029,7 +1051,7 @@
     el.style.display = alertMsg ? 'block' : 'none';
   }
 
-  const PAGE_NAMES = ['Habits', 'Tasks', 'Goals', 'Fitness', 'Summary', 'Finance'];
+  const PAGE_NAMES = ['Habits', 'Tasks', 'Goals', 'Fitness', 'Finance', 'Summary'];
   // The tab row can fold into one slim bar. It is remembered on this device only.
   function tabsFolded() { try { return localStorage.getItem('trkTabsFolded') === '1'; } catch (e) { return false; } }
   function setTabsFolded(on) { try { localStorage.setItem('trkTabsFolded', on ? '1' : '0'); } catch (e) { /* private mode */ } renderPills(); }
@@ -1047,7 +1069,7 @@
       pills.style.display = folded ? 'none' : '';
       const nm = $('trkSlimName'); if (nm) nm.textContent = PAGE_NAMES[page] || '';
     }
-    if (page === 5 && window.Finance) Finance.open();   // read the Finance data only when you open that tab
+    if (page === 4 && window.Finance) Finance.open();   // read the Finance data only when you open that tab
   }
 
   function renderBalance() {

@@ -45,3 +45,10 @@
   .trk-sum-goal em{ width:auto; }
   .trk-line{ flex-wrap:wrap; }
 }
+
+/* Swipe left/right jumps tabs (js/tracker.js wireSwipe); stop the browser scrolling sideways itself */
+.trk-pages, .trk-dots{ touch-action:pan-y; }
+.trk-dots{ min-height:22px; align-items:center; }
+
+/* Nothing is cut off at the bottom: pages grow to fit their content and the whole screen scrolls (27 Dec) */
+.trk-page{ max-height:none !important; overflow:visible !important; padding-bottom:22px; }
