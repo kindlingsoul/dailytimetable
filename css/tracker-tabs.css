@@ -17,7 +17,7 @@
 
 /* ---- Instant tab switching: only the chosen page is shown, no sliding or scrolling (27 Dec) ---- */
 .trk-pages{ display:block; overflow:visible; scroll-snap-type:none; }
-.trk-page[hidden]{ display:none; }
+.trk-page[hidden]{ display:none !important; }
 
 /* ---- Small coin chip: coin icon + coins, tap to open the ledger page (27 Dec) ---- */
 .trk-coin{
