@@ -111,10 +111,10 @@ window.TrkFitness = function (c) {
     const last7 = datesIn(addDays(today, -6), today);
     const last30dates = datesIn(addDays(today, -29), today);
 
+    const tip = 'Double-click Sync Garmin.bat on your computer to bring in new days, then press Refresh. The game only sees your habit ticks, never these details.';
     const head = `<div class="trk-head"><h2>Fitness</h2>
-        <span class="trk-pill-gold">${state === 'loading' ? 'Loading...' : esc(syncedText())}</span></div>
-      <div class="fit-sync"><button type="button" class="trk-btn-ghost" data-act="fit-refresh"${state === 'loading' ? ' disabled' : ''}>Refresh</button>
-        <span class="trk-note">Double-click <b>Sync Garmin.bat</b> on your computer to bring in new days, then press Refresh. The game only sees your habit ticks, never these details.</span></div>`;
+        <div class="fit-sync"><span class="trk-pill-gold">${state === 'loading' ? 'Loading...' : esc(syncedText())}</span>
+          <button type="button" class="trk-btn-ghost fit-refresh" data-act="fit-refresh" data-tip="${esc(tip)}" aria-label="Refresh. ${esc(tip)}"${state === 'loading' ? ' disabled' : ''}>Refresh</button></div></div>`;
 
     if (state === 'error') { el.innerHTML = head + `<p class="trk-note fit-err">${esc(errorText)}</p>`; return; }
     if (state !== 'ready') { el.innerHTML = head; return; }
