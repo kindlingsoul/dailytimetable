@@ -1351,14 +1351,15 @@
   const summary = TrkSummary({
     $, esc, pad, toStr, todayStr, addDays, shortDay, isFrozen, isDone, freqOf, weekStartOf, weekMet,
     habitById, shownStreak, streakLabel, dueLabel, goalPercent,
-    habits: () => habits, ledger: () => ledger, goals: () => goals, logs: () => logs
+    habits: () => habits, ledger: () => ledger, goals: () => goals, logs: () => logs,
+    fitness: () => fitness
   });
   const renderSummary = () => summary.render();
   const periodRange = (mode, offset) => summary.periodRange(mode, offset);
 
   // ---------- Fitness page: lives in js/tracker-fitness.js ----------
   // It reads the days GarminSync saved (users/{uid}/fitness/{date}) once, when you first open the Fitness tab.
-  const fitness = TrkFitness({ $, esc, todayStr, addDays, datesIn, col });
+  const fitness = TrkFitness({ $, esc, todayStr, addDays, datesIn, col, onChange: () => renderSummary() });
   const renderFitness = () => fitness.render();
 
   // The coin ledger now lives on its own page (ledger.html + js/ledger.js).
@@ -1428,7 +1429,7 @@
     else if (act === 'ssave') addStep(b.dataset.goal);
     else if (act === 'sdel') deleteStep(b.dataset.goal, b.dataset.step);
     else if (/^(smode|spick|spickmonth|spickgo|sstep)$/.test(act)) summary.click(act, b);
-    else if (act === 'fit-refresh') fitness.click(act);
+    else if (act.indexOf('fit-') === 0) fitness.click(act, b);
     else if (act === 'gdel') deleteGoal(b.dataset.id);
   }
   function onInput(e) {

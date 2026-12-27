@@ -126,6 +126,80 @@ window.TrkSummary = function (c) {
     return `${Math.abs(diff)} ${diff > 0 ? 'more' : 'fewer'} than last ${unit}`;
   }
 
+  // ---------- Fitness card: Garmin days (from js/tracker-fitness.js, read once, shared with the Fitness tab) ----------
+  const FIT_GOAL_WORDS = /(lose|weight|kg|run|walk|step|gym|workout|exercise|yoga|swim|cycl|bike|hike|fit|marathon|5k|10k|sleep|stretch|pilates|strength|muscle)/i;
+  const avgOf = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+  function buildFitnessCard(now, range, openGoals) {
+    const F = c.fitness ? c.fitness() : null;
+    if (F) F.ensureLoaded();
+    const fd = F ? F.data() : { state: 'idle', days: {}, lastSync: null };
+    const move = habits.find(h => h.id === 'move');
+    const moveN = move ? Math.min(habDoneIn(move, now.days), habPossible(move, now.days)) : 0;
+    const moveP = move ? habPossible(move, now.days) : now.days.length;
+    const rows = now.days.map(d => fd.days[d]).filter(Boolean);
+    const vals = (k) => rows.map(r => r[k]).filter(v => v != null && v > 0).map(Number);
+    const steps = vals('steps'), sleep = vals('sleepHours'), hr = vals('restingHR'), kgs = now.days.map(d => fd.days[d] && fd.days[d].weightKg).filter(v => v > 0);
+    const mins = rows.reduce((t, r) => t + (r.workouts || []).reduce((a, w) => a + (w.minutes || 0), 0), 0);
+    const nWork = rows.reduce((t, r) => t + (r.workouts || []).length, 0);
+    const fmt = (n, dp) => n == null ? '--' : Number(n).toLocaleString('en-GB', { maximumFractionDigits: dp || 0 });
+    const hm = (h) => h == null ? '--' : Math.floor(h) + 'h ' + String(Math.round((h % 1) * 60)).padStart(2, '0') + 'm';
+    const t = (big, label) => `<div><b>${big}</b><span>${label}</span></div>`;
+    const bar = (label, pct, right) => `<div class="trk-sum-goal"><span>${label}</span><div class="trk-bar"><span style="width:${Math.max(0, Math.min(100, pct))}%"></span></div><b>${Math.round(pct)}%</b><em>${right}</em></div>`;
+
+    let body;
+    if (fd.state === 'idle' || fd.state === 'loading') body = '<p class="trk-note">Loading your Garmin days...</p>';
+    else if (fd.state === 'error') body = '<p class="trk-note">Could not load your Garmin days. Open the Fitness page and press Refresh.</p>';
+    else if (!rows.length) body = '<p class="trk-note">No Garmin days in this period yet. Run Sync Garmin on your computer, then press Refresh on the Fitness page.</p>';
+    else body = `<div class="fit-sum-grid">
+        ${t(`${moveN} of ${moveP}`, 'days you exercised')}
+        ${t(fmt(avgOf(steps)), 'steps a day')}
+        ${t(hm(avgOf(sleep)), 'sleep a night')}
+        ${t(hr.length ? fmt(avgOf(hr)) + ' bpm' : '--', 'resting heart rate')}
+        ${t(kgs.length ? fmt(kgs[kgs.length - 1], 1) + ' kg' : '--', 'latest weight')}
+        ${t(nWork ? fmt(mins) + ' min' : '--', nWork ? `active · ${nWork} ${nWork === 1 ? 'workout' : 'workouts'}` : 'workouts')}
+      </div>`;
+
+    // Goal progress (your goals from the Fitness page, then your Goals-tab goals that sound like fitness)
+    const G = fd.goals || {};
+    const goalLines = [];
+    if (fd.state === 'ready') {
+      const stepDays = rows.filter(r => r.steps != null && (G.steps || r.stepGoal));
+      if (stepDays.length) {
+        // total steps in the period against (daily goal x days that have a Garmin step count)
+        const total = stepDays.reduce((x, r) => x + r.steps, 0);
+        const target = stepDays.reduce((x, r) => x + (G.steps || r.stepGoal), 0);
+        goalLines.push(bar('Step goal', total / target * 100, `${fmt(total)} of ${fmt(target)} steps`));
+      }
+      if (G.sleepHours && sleep.length) {
+        const total = sleep.reduce((x, y) => x + y, 0), target = G.sleepHours * sleep.length;
+        goalLines.push(bar(`Sleep goal (${fmt(G.sleepHours, 1)} h)`, total / target * 100, `${fmt(total, 1)} of ${fmt(target, 1)} h`));
+      }
+      if (G.activeMin) {
+        const target = G.activeMin * now.days.length / 7;
+        goalLines.push(bar(`Active minutes (${fmt(G.activeMin)} a week)`, target ? mins / target * 100 : 0, `${fmt(mins)} of ${fmt(target)} min`));
+      }
+      if (G.weightKg && kgs.length) {
+        const now_ = kgs[kgs.length - 1], st = G.weightStart;
+        const left = Math.abs(now_ - G.weightKg), tot = st != null ? Math.abs(st - G.weightKg) : 0;
+        const reached = st != null ? (st > G.weightKg ? now_ <= G.weightKg : now_ >= G.weightKg) : left < 0.1;
+        const wpct = reached ? 100 : (tot > 0 ? (1 - left / tot) * 100 : 0);
+        goalLines.push(bar(`Weight (${fmt(G.weightKg, 1)} kg)`, wpct, reached ? 'goal reached' : `${fmt(left / G.weightKg * 100, 1)}% ${now_ > G.weightKg ? 'above' : 'below'} goal (${fmt(left, 1)} kg)`));
+      }
+    }
+    if (move && moveP) goalLines.push(bar('Exercise goal (' + esc(move.name) + ')', moveN / moveP * 100, `${moveN} of ${moveP}`));
+    openGoals.filter(g => FIT_GOAL_WORDS.test(g.name || '')).slice(0, 4).forEach(g => {
+      const due = dueLabel(g);
+      goalLines.push(`<div class="trk-sum-goal"><span>${esc(g.name)}</span><div class="trk-bar"><span style="width:${goalPercent(g)}%"></span></div><b>${goalPercent(g)}%</b><em class="${due.late ? 'trk-late' : ''}">${esc(due.text)}</em></div>`);
+    });
+    const goalsHtml = goalLines.length ? `<div class="fit-sum-goals"><h4>Goal progress</h4>${goalLines.join('')}</div>` : '';
+
+    const synced = fd.lastSync && fd.lastSync.at && F ? esc(F.syncedText()) : 'Not synced yet';
+    return `<section class="trk-card"><div class="trk-head"><h3>Fitness</h3><span class="trk-sub">${esc(synced)}</span></div>
+        ${body}${goalsHtml}
+        <button type="button" class="trk-btn-ghost" data-act="page" data-page="3">Open the Fitness page</button></section>`;
+  }
+
+
   function render() {
     const el = $('trkSummaryPage'); if (!el) return;
     sync();
@@ -213,9 +287,7 @@ window.TrkSummary = function (c) {
       return `<div class="trk-sum-goal"><span>${esc(g.name)}</span><div class="trk-bar"><span style="width:${goalPercent(g)}%"></span></div><b>${goalPercent(g)}%</b><em class="${due.late ? 'trk-late' : ''}">${esc(due.text)}</em></div>`;
     }).join('');
 
-    // Fitness: from the Move habit for now; Garmin adds the rest in January.
-    const move = habits.find(h => h.id === 'move');
-    const moveDays = move ? now.days.filter(d => isDone('move', d)).length : 0;
+    const fitnessCardHtml = buildFitnessCard(now, range, openGoals);
 
     const tile = (title, big, sub) => `<div class="trk-tile"><span class="trk-sub">${title}</span><b>${big}</b><span class="trk-sub">${sub}</span></div>`;
     el.innerHTML = `
@@ -248,10 +320,7 @@ window.TrkSummary = function (c) {
         ${longestNow ? `<div class="trk-line"><span>🔥 Longest now: ${esc(longestNow.h.name)}</span><b>${streakLabel(longestNow.h, longestNow.n)}</b></div>` : ''}
         ${bestEver ? `<div class="trk-line"><span>🏆 Best ever: ${esc(bestEver.h.name)}</span><b>${streakLabel(bestEver.h, bestEver.n)}</b></div>` : ''}
         ${nudge ? `<div class="trk-line"><span>💤 Needs a nudge: ${esc(nudge.h.name)}</span><b>${nudge.n} ${nudge.n === 1 ? 'day' : 'days'} this ${unit}</b></div>` : ''}</section>
-      <section class="trk-card trk-fit"><div class="trk-head"><h3>Fitness</h3><span class="trk-pill-gold">Garmin, January</span></div>
-        <div class="trk-fit-row"><div><b>${moveDays} of ${elapsed}</b><span>days you exercised</span></div><div><b class="dim">-- min</b><span>active</span></div><div><b class="dim">-- h</b><span>sleep a night</span></div></div>
-        <p class="trk-note">"Days you exercised" counts the days you ticked Move. Steps, sleep, heart rate and weight arrive with your watch in January.</p>
-        <button type="button" class="trk-btn-ghost" data-act="page" data-page="3">Open the Fitness page</button></section>`;
+      ${fitnessCardHtml}`;
   }
 
   // Buttons on the Summary page (called by tracker.js's click handler)
