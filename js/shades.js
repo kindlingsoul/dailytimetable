@@ -1,0 +1,400 @@
+/* ============================================================
+   BACKGROUND SHADES  (js/shades.js)
+   Soft see-through colour behind your blocks, e.g. "Work 9-6".
+   Drawn in the Day view and the Week view. Never part of the
+   clash check, never part of any day's saved plan.
+
+   Saved as ONE Firestore doc: planners/{uid}/data/shades
+   (same {value: JSON-string} shape as categories etc.)
+
+   This file hooks into timetable.js WITHOUT editing it: it wraps
+   renderEvents(), renderWeekView() and init() once, at load.
+   Must load AFTER js/timetable.js.
+   ============================================================ */
+(function () {
+  'use strict';
+  if (typeof renderEvents !== 'function' || typeof renderWeekView !== 'function') return;
+
+  const PRESETS = ['#f4a6c0', '#e8799f', '#f2c96b', '#c99a2e', '#f7c9b0', '#cdb4e6', '#a8d5c2'];
+  const DN = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const LONG_PRESS_MS = 500;
+
+  let shades = []; // {id,label,start,end (minutes),days[0=Mon..6],once('YYYY-MM-DD'|null),color,strength,skips{date:true},over{date:{start,end}}}
+
+  /* ---------- small helpers ---------- */
+  const p2 = n => String(n).padStart(2, '0');
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const toTime = m => m >= 1440 ? '23:59' : p2(Math.floor(m / 60)) + ':' + p2(m % 60);
+  const fromTime = t => { const [a, b] = String(t).split(':').map(Number); const m = a * 60 + (b || 0); return m >= 1439 ? 1440 : m; };
+  const ymd = d => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
+  const dowOf = ds => (new Date(ds + 'T00:00:00').getDay() + 6) % 7; // Mon=0
+  const clampM = m => Math.max(DAY_START, Math.min(DAY_END, m));
+  function hexA(h, a) { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; }
+  function darkText(hex) { // readable label colour for any shade colour
+    const n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+    return (r * 0.299 + g * 0.587 + b * 0.114) > 150 ? '#6a4a14' : '#7d2a4d';
+  }
+  const isoToday = () => ymd(new Date());
+  const selectedDate = () => (typeof calendarDate !== 'undefined' && calendarDate.value) || isoToday();
+
+  /* ---------- which shade shows on which date ---------- */
+  function shadeOn(s, ds) {
+    if (s.once) { if (s.once !== ds) return null; }
+    else if (!(s.days || []).includes(dowOf(ds))) return null;
+    const o = (s.over || {})[ds];
+    return { skipped: !!(s.skips || {})[ds], start: o ? o.start : s.start, end: o ? o.end : s.end };
+  }
+
+  /* ---------- load / save / live ---------- */
+  async function load() {
+    try {
+      const r = await dbGet('shades');
+      shades = (r && r.value) ? (JSON.parse(r.value) || []) : [];
+    } catch (e) { shades = []; }
+  }
+  async function save() {
+    try { await dbSet('shades', JSON.stringify(shades)); }
+    catch (e) { if (typeof statusMsg !== 'undefined') statusMsg.textContent = 'Could not save shades: ' + e.message; }
+  }
+  let liveStarted = false;
+  function startLive() {
+    if (liveStarted) return;
+    liveStarted = true;
+    liveUnsubscribers.push(dataCollection().doc('shades').onSnapshot(snap => {
+      if (snap.metadata.hasPendingWrites) return;
+      shades = (snap.exists && snap.data().value) ? JSON.parse(snap.data().value) : [];
+      paintDay();
+      paintWeek();
+    }));
+  }
+
+  /* ---------- drawing: Day view ---------- */
+  let bgLayer = null, chipLayer = null;
+  function ensureLayers() {
+    if (!bgLayer || !bgLayer.isConnected) {
+      bgLayer = document.createElement('div');
+      bgLayer.id = 'shadesLayer';
+      bgLayer.className = 'shd-layer';
+      calendarGrid.insertBefore(bgLayer, calendarGrid.firstChild);
+    }
+    if (!chipLayer || !chipLayer.isConnected) {
+      chipLayer = document.createElement('div');
+      chipLayer.id = 'shadeChips';
+      chipLayer.className = 'shd-layer shd-chips';
+      calendarGrid.appendChild(chipLayer);
+    }
+  }
+  function paintDay() {
+    ensureLayers();
+    bgLayer.innerHTML = '';
+    chipLayer.innerHTML = '';
+    const ds = selectedDate();
+    paintSelection(ds);
+    shades.forEach(s => {
+      const r = shadeOn(s, ds);
+      if (!r) return;
+      const a = clampM(r.start), b = clampM(r.end);
+      if (b <= a) return;
+      const top = pxFromMinutes(a), ht = pxFromMinutes(b) - top;
+      const bg = document.createElement('div');
+      bg.className = 'shd-bg' + (r.skipped ? ' shd-skipped' : '');
+      bg.style.top = top + 'px';
+      bg.style.height = ht + 'px';
+      if (!r.skipped) bg.style.background = hexA(s.color, s.strength / 100);
+      bgLayer.appendChild(bg);
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'shd-chip';
+      chip.style.top = (top + 2) + 'px';
+      chip.style.color = darkText(s.color);
+      chip.textContent = s.label + (r.skipped ? ' \u00B7 off' : '');
+      chip.title = 'Edit this shade';
+      chip.addEventListener('click', e => { e.stopPropagation(); openEditor(s.id, ds); });
+      chipLayer.appendChild(chip);
+    });
+  }
+
+  /* ---------- tap model: 1 tap selects, double tap adds / edits ---------- */
+  let selected = null; // {date, type:'blk', id} | {date, type:'slot', start}
+  let lastTap = { k: null, t: 0, y: 0 };
+  const DOUBLE_MS = 350;
+  function paintSelection(ds) {
+    document.querySelectorAll('.event-block.shd-sel').forEach(n => n.classList.remove('shd-sel'));
+    if (!selected || selected.date !== ds) return;
+    if (selected.type === 'blk') {
+      const el = eventsLayer.querySelector(`.event-block[data-id="${selected.id}"]`);
+      if (el) el.classList.add('shd-sel'); else selected = null;
+    } else {
+      const el = document.createElement('div');
+      el.className = 'shd-selslot';
+      el.style.top = pxFromMinutes(selected.start) + 'px';
+      el.style.height = (pxFromMinutes(selected.start + SLOT_MIN) - pxFromMinutes(selected.start)) + 'px';
+      bgLayer.appendChild(el);
+    }
+  }
+  calendarGrid.addEventListener('click', e => {
+    if (e.target.closest('.shd-chip') || e.target.classList.contains('ev-delete')) return;
+    if (suppressGridClick) return; // end of a drag / scroll: existing code handles it
+    const blk = e.target.closest('.event-block');
+    let key, sel;
+    if (blk) { key = 'b' + blk.dataset.id; sel = { type: 'blk', id: blk.dataset.id }; }
+    else if (e.target === calendarGrid || e.target === linesLayer || e.target === eventsLayer) {
+      const m = minutesFromClientY(e.clientY);
+      key = 's' + m; sel = { type: 'slot', start: m };
+    } else return;
+    const now = Date.now();
+    if (lastTap.k === key && now - lastTap.t < DOUBLE_MS && Math.abs(e.clientY - lastTap.y) < 20) {
+      lastTap = { k: null, t: 0, y: 0 };
+      return; // double tap: let timetable.js open the block form / editor
+    }
+    lastTap = { k: key, t: now, y: e.clientY };
+    e.stopImmediatePropagation(); // single tap: select only
+    selected = Object.assign({ date: selectedDate() }, sel);
+    paintDay();
+  }, true);
+
+  /* ---------- drawing: Week view (read-only, tap a day still opens it) ---------- */
+  function paintWeek() {
+    const cols = document.querySelectorAll('#weekGrid .week-day-col');
+    cols.forEach(col => {
+      col.querySelectorAll('.shd-wbg').forEach(n => n.remove());
+      const ds = col.dataset.date;
+      for (let i = shades.length - 1; i >= 0; i--) {
+        const s = shades[i], r = shadeOn(s, ds);
+        if (!r) continue;
+        const a = clampM(r.start), b = clampM(r.end);
+        if (b <= a) continue;
+        const top = weekPxFromMinutes(a), ht = weekPxFromMinutes(b) - top;
+        const el = document.createElement('div');
+        el.className = 'shd-wbg' + (r.skipped ? ' shd-skipped' : '');
+        el.style.top = top + 'px';
+        el.style.height = ht + 'px';
+        if (!r.skipped) el.style.background = hexA(s.color, s.strength / 100);
+        if (ht >= 12) {
+          const lab = document.createElement('span');
+          lab.className = 'shd-wlab';
+          lab.style.color = darkText(s.color);
+          lab.textContent = s.label + (r.skipped ? ' \u00B7 off' : '');
+          el.appendChild(lab);
+        }
+        col.insertBefore(el, col.firstChild); // behind the blocks
+      }
+    });
+  }
+
+  /* ---------- hook into timetable.js (no edits to that file) ---------- */
+  const _renderEvents = renderEvents;
+  window.renderEvents = renderEvents = function () { const r = _renderEvents.apply(this, arguments); paintDay(); return r; };
+  const _renderWeekView = renderWeekView;
+  window.renderWeekView = renderWeekView = async function () { const r = await _renderWeekView.apply(this, arguments); paintWeek(); return r; };
+  const _init = init;
+  window.init = init = async function () { await _init.apply(this, arguments); await load(); startLive(); paintDay(); paintWeek(); };
+
+  /* ---------- the editor ---------- */
+  let overlay = null;
+  function closeEditor() { if (overlay) { overlay.remove(); overlay = null; } }
+
+  function openEditor(id, date, preset) {
+    closeEditor();
+    const isNew = id == null;
+    const base = { id: 'sh' + Date.now(), label: '', start: 9 * 60, end: 18 * 60, days: [], once: date || selectedDate(), color: PRESETS[0], strength: 28, skips: {}, over: {} };
+    const s = isNew ? Object.assign(base, preset || {}) : JSON.parse(JSON.stringify(shades.find(x => x.id === id) || base));
+    s.skips = s.skips || {}; s.over = s.over || {}; s.days = s.days || [];
+
+    overlay = document.createElement('div');
+    overlay.className = 'shd-modal';
+    overlay.innerHTML = `<div class="shd-sheet">
+      <h2>${isNew ? 'New background shade' : 'Edit shade'}</h2>
+      <label>Name</label><input type="text" id="shdLab" maxlength="30" placeholder="e.g. Work, Study, Quiet time" value="${esc(s.label)}">
+      <div class="shd-row"><div><label>From</label><input type="time" id="shdS" value="${toTime(s.start)}"></div><div><label>To</label><input type="time" id="shdE" value="${toTime(s.end)}"></div></div>
+      <label>Repeat</label>
+      <div class="shd-chips"><button type="button" class="shd-pill" id="shdOne">One day only</button><button type="button" class="shd-pill" id="shdRep">Repeats every week</button></div>
+      <div id="shdOneBox"><label>Which day</label><input type="date" id="shdDate" value="${esc(s.once || date || selectedDate())}"></div>
+      <div id="shdRepBox"><label>Repeats on</label>
+        <div class="shd-chips" id="shdDays">${DN.map((n, i) => `<button type="button" class="shd-pill" data-i="${i}">${n}</button>`).join('')}</div>
+        <div class="shd-chips" style="margin-top:6px"><button type="button" class="shd-pill" data-q="wk">Weekdays</button><button type="button" class="shd-pill" data-q="all">Every day</button></div></div>
+      <label>Colour</label>
+      <div class="shd-sw" id="shdSw">${PRESETS.map(c => `<button type="button" data-c="${c}" style="background:${c}"></button>`).join('')}<input type="color" id="shdCol" value="${s.color}" title="Your own colour"></div>
+      <label>Strength: <span id="shdStr">${s.strength}</span>%</label>
+      <input type="range" id="shdR" min="8" max="60" value="${s.strength}">
+      <div class="shd-prev" id="shdPrev"><div class="shd-pbg"><span></span></div><div class="shd-pblk">A block<br><small>sits on top</small></div></div>
+      ${isNew ? '' : `<div class="shd-days-off"><p>Days off</p>
+        <div class="shd-chips"><button type="button" class="shd-btn" id="shdSkip">Skip for\u2026</button><button type="button" class="shd-btn" id="shdChg">Change for\u2026</button></div>
+        <div id="shdPick"></div></div>`}
+      <p class="shd-err" id="shdErr"></p>
+      <div class="shd-acts">${isNew ? '' : '<button type="button" class="shd-btn shd-danger" id="shdDel">Delete</button>'}<span style="flex:1"></span><button type="button" class="shd-btn" id="shdCan">Cancel</button><button type="button" class="shd-btn shd-fill" id="shdSave">Save</button></div>
+    </div>`;
+    document.body.appendChild(overlay);
+    overlay.addEventListener('click', e => { if (e.target === overlay) closeEditor(); });
+    const $ = x => overlay.querySelector('#' + x);
+
+    const paint = () => {
+      const p = $('shdPrev').firstChild;
+      p.style.background = hexA(s.color, s.strength / 100);
+      p.firstChild.textContent = $('shdLab').value || 'Label';
+      p.firstChild.style.color = darkText(s.color);
+      [...$('shdSw').querySelectorAll('button')].forEach(b => b.classList.toggle('on', b.dataset.c === s.color));
+    };
+    paint();
+    $('shdLab').oninput = paint;
+    $('shdR').oninput = e => { s.strength = +e.target.value; $('shdStr').textContent = s.strength; paint(); };
+    $('shdSw').onclick = e => { const c = e.target.dataset && e.target.dataset.c; if (!c) return; s.color = c; $('shdCol').value = c; paint(); };
+    $('shdCol').oninput = e => { s.color = e.target.value; paint(); };
+
+    // Mode: new shades default to ONE DAY ONLY, nothing pre-selected for repeats.
+    let one = !!s.once;
+    const setMode = o => {
+      one = o;
+      $('shdOne').classList.toggle('on', o); $('shdRep').classList.toggle('on', !o);
+      $('shdOneBox').style.display = o ? 'block' : 'none';
+      $('shdRepBox').style.display = o ? 'none' : 'block';
+    };
+    setMode(one);
+    $('shdOne').onclick = () => setMode(true);
+    $('shdRep').onclick = () => setMode(false);
+    const syncDays = () => [...$('shdDays').children].forEach(b => b.classList.toggle('on', s.days.includes(+b.dataset.i)));
+    syncDays();
+    $('shdDays').onclick = e => {
+      const raw = e.target.dataset && e.target.dataset.i; if (raw == null) return;
+      const i = +raw; s.days = s.days.includes(i) ? s.days.filter(x => x !== i) : [...s.days, i].sort(); syncDays();
+    };
+    overlay.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { s.days = b.dataset.q === 'wk' ? [0, 1, 2, 3, 4] : [0, 1, 2, 3, 4, 5, 6]; syncDays(); });
+
+    // Read the form into s. Returns false (and shows why) if it can't be saved.
+    const commitForm = () => {
+      s.label = $('shdLab').value.trim() || 'Shade';
+      s.start = fromTime($('shdS').value); s.end = fromTime($('shdE').value);
+      if (s.start < DAY_START) s.start = DAY_START;
+      if (s.end <= s.start) { $('shdErr').textContent = 'The end time must be after the start time.'; return false; }
+      if (one) { s.once = $('shdDate').value; if (!s.once) { $('shdErr').textContent = 'Pick which day.'; return false; } }
+      else { s.once = null; if (!s.days.length) { $('shdErr').textContent = 'Pick at least one day to repeat on.'; return false; } }
+      $('shdErr').textContent = '';
+      return true;
+    };
+    const store = () => {
+      const i = shades.findIndex(x => x.id === s.id);
+      if (i < 0) shades.push(s); else shades[i] = s;
+      paintDay(); paintWeek(); save();
+    };
+    $('shdCan').onclick = closeEditor;
+    $('shdSave').onclick = () => { if (!commitForm()) return; store(); closeEditor(); };
+    if ($('shdDel')) $('shdDel').onclick = () => {
+      if ($('shdDel').dataset.sure !== '1') { $('shdDel').dataset.sure = '1'; $('shdDel').textContent = 'Tap again to delete'; return; }
+      shades = shades.filter(x => x.id !== s.id); paintDay(); paintWeek(); save(); closeEditor();
+    };
+
+    // "Skip for..." / "Change for..." : month calendar, many days at once
+    const picker = mode => {
+      if (!commitForm()) return;
+      const skip = mode === 'skip';
+      const applies = k => s.once ? k === s.once : s.days.includes(dowOf(k));
+      const sel = new Set(skip ? Object.keys(s.skips) : (date && applies(date) ? [date] : []));
+      let m = new Date((date || selectedDate()) + 'T00:00:00'); m = new Date(m.getFullYear(), m.getMonth(), 1);
+      let tS = s.start, tE = s.end;
+      const draw = () => {
+        if ($('shdOS')) { tS = fromTime($('shdOS').value); tE = fromTime($('shdOE').value); }
+        const first = (m.getDay() + 6) % 7, dim = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
+        let g = DN.map(n => `<i>${n[0]}</i>`).join('') + '<span></span>'.repeat(first);
+        for (let d = 1; d <= dim; d++) {
+          const k = ymd(new Date(m.getFullYear(), m.getMonth(), d));
+          g += `<button type="button" data-k="${k}" class="${sel.has(k) ? 'sel' : ''} ${k === isoToday() ? 'td' : ''}" ${applies(k) ? '' : 'disabled'}>${d}</button>`;
+        }
+        $('shdPick').innerHTML = `<div class="shd-mini"><div class="shd-mh"><button type="button" class="shd-btn" id="shdMP">\u2039</button>${m.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}<button type="button" class="shd-btn" id="shdMN">\u203A</button></div>
+          <div class="shd-g">${g}</div>
+          <p class="shd-hint">Tap days to select (tap again to undo). Greyed days aren't on this shade. ${sel.size} selected.</p>
+          ${skip ? '' : `<label>New times for the selected days</label><div class="shd-row"><input type="time" id="shdOS" value="${toTime(tS)}"><input type="time" id="shdOE" value="${toTime(tE)}"></div>`}
+          <div class="shd-acts"><button type="button" class="shd-btn" id="shdMC">${skip ? 'Clear all' : 'Back to normal'}</button><span style="flex:1"></span><button type="button" class="shd-btn shd-fill" id="shdMA">Apply</button></div></div>`;
+        $('shdMP').onclick = () => { m = new Date(m.getFullYear(), m.getMonth() - 1, 1); draw(); };
+        $('shdMN').onclick = () => { m = new Date(m.getFullYear(), m.getMonth() + 1, 1); draw(); };
+        $('shdMC').onclick = () => { if (skip) { sel.clear(); draw(); } else { sel.forEach(k => delete s.over[k]); store(); closeEditor(); } };
+        $('shdMA').onclick = () => {
+          if (skip) { s.skips = {}; sel.forEach(k => s.skips[k] = true); }
+          else {
+            let a = fromTime($('shdOS').value), b = fromTime($('shdOE').value);
+            if (b <= a) b = Math.min(a + 60, 1440);
+            sel.forEach(k => { s.over[k] = { start: a, end: b }; delete s.skips[k]; });
+          }
+          store(); closeEditor();
+        };
+        $('shdPick').querySelectorAll('.shd-g button[data-k]').forEach(b => b.onclick = () => { const k = b.dataset.k; sel.has(k) ? sel.delete(k) : sel.add(k); draw(); });
+      };
+      draw();
+    };
+    if ($('shdSkip')) $('shdSkip').onclick = () => picker('skip');
+    if ($('shdChg')) $('shdChg').onclick = () => picker('change');
+  }
+
+  /* ---------- "+ Add" menu (Add block / Add shade) in the Day view ---------- */
+  function addButton() {
+    const host = document.querySelector('.calendar-hint-actions');
+    if (!host || document.getElementById('shdAddWrap')) return;
+    const wrap = document.createElement('div');
+    wrap.id = 'shdAddWrap';
+    wrap.className = 'shd-addwrap';
+    wrap.innerHTML = `<button type="button" class="secondary" id="shdAddBtn" aria-haspopup="true">\uFF0B Add</button>
+      <div class="shd-menu" id="shdMenu"><button type="button" id="shdAddBlock">\u25AD Add block</button><button type="button" id="shdAddShade">\u2592 Add shade</button></div>`;
+    host.insertBefore(wrap, host.firstChild);
+    const menu = wrap.querySelector('#shdMenu');
+    wrap.querySelector('#shdAddBtn').addEventListener('click', e => { e.stopPropagation(); menu.classList.toggle('show'); });
+    document.addEventListener('click', () => menu.classList.remove('show'));
+    wrap.querySelector('#shdAddShade').addEventListener('click', () => openEditor(null, selectedDate()));
+    wrap.querySelector('#shdAddBlock').addEventListener('click', () => {
+      if (currentDayLocked) { statusMsg.textContent = `This day is locked (${currentDayLockLabel}) \u2014 timetable editing is disabled.`; return; }
+      const n = new Date();
+      let start = (ymd(n) === selectedDate()) ? Math.ceil((n.getHours() * 60 + n.getMinutes()) / SLOT_MIN) * SLOT_MIN : 9 * 60;
+      start = Math.max(DAY_START, Math.min(DAY_END - SLOT_MIN, start));
+      openDrawer({ start, end: Math.min(DAY_END, start + 60), category: categories[0] ? categories[0].name : 'Other', activity: '', note: '' }, window.innerHeight / 2);
+    });
+  }
+
+  /* ---------- hold + drag on an empty slot to draw a shade ---------- */
+  (function drawByHolding() {
+    let timer = null, armed = false, startY = 0, sm = 0, em = 0, ghost = null, pid = null;
+    const minAt = y => {
+      const r = calendarGrid.getBoundingClientRect();
+      const m = DAY_START + ((y - r.top - VPAD) / SLOT_H) * SLOT_MIN;
+      return Math.max(DAY_START, Math.min(DAY_END, Math.round(m / 15) * 15));
+    };
+    const show = () => {
+      if (!ghost) { ghost = document.createElement('div'); ghost.className = 'shd-ghost'; }
+      if (!ghost.isConnected) calendarGrid.appendChild(ghost);
+      ghost.style.top = pxFromMinutes(sm) + 'px';
+      ghost.style.height = (pxFromMinutes(em) - pxFromMinutes(sm)) + 'px';
+    };
+    const reset = () => { clearTimeout(timer); timer = null; armed = false; pid = null; if (ghost) ghost.remove(); };
+    calendarGrid.addEventListener('pointerdown', e => {
+      if (e.target !== calendarGrid && e.target !== linesLayer && e.target !== eventsLayer) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      reset();
+      pid = e.pointerId; startY = e.clientY;
+      timer = setTimeout(() => {
+        timer = null; armed = true;
+        sm = Math.min(minAt(startY), DAY_END - 60); em = sm + 60; show();
+        if (navigator.vibrate) { try { navigator.vibrate(15); } catch (x) {} }
+      }, LONG_PRESS_MS);
+    });
+    calendarGrid.addEventListener('pointermove', e => {
+      if (e.pointerId !== pid) return;
+      if (!armed) { if (timer && Math.abs(e.clientY - startY) > 8) { clearTimeout(timer); timer = null; } return; }
+      em = Math.max(sm + 15, minAt(e.clientY)); show();
+    });
+    // Once the hold has registered, stop the page scrolling under the finger.
+    calendarGrid.addEventListener('touchmove', e => { if (armed && e.cancelable) e.preventDefault(); }, { passive: false });
+    const finish = () => {
+      if (!armed) { reset(); return; }
+      const a = sm, b = em;
+      reset();
+      suppressGridClick = true;                       // the release must not also open "new block"
+      setTimeout(() => { suppressGridClick = false; }, 400);
+      openEditor(null, selectedDate(), { start: a, end: b });
+    };
+    calendarGrid.addEventListener('pointerup', e => { if (e.pointerId === pid) finish(); });
+    calendarGrid.addEventListener('pointercancel', reset);
+  })();
+
+  window.Shades = { load, openEditor, paintDay, paintWeek };
+
+  addButton();
+  // If the app already signed in before this file ran (rare), catch up now.
+  if (typeof currentUid !== 'undefined' && currentUid) load().then(() => { startLive(); paintDay(); paintWeek(); });
+})();

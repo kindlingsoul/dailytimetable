@@ -1,0 +1,65 @@
+/* BACKGROUND SHADES (js/shades.js) — see-through colour behind blocks */
+
+/* Day view */
+.shd-layer{ position:absolute; left:0; right:0; top:0; bottom:0; pointer-events:none; }
+.shd-chips{ z-index:20; }
+.shd-bg{ position:absolute; left:0; right:0; border-top:1.5px dashed rgba(0,0,0,0.08); pointer-events:none; }
+.shd-skipped{ background:repeating-linear-gradient(45deg, transparent 0 6px, rgba(0,0,0,0.05) 6px 12px) !important; opacity:.7; }
+.shd-chip{
+  position:absolute; right:4px; pointer-events:auto; cursor:pointer;
+  font-size:10.5px; font-weight:700; line-height:1.2; padding:2px 7px;
+  border:0; border-radius:8px; background:rgba(255,255,255,0.7); max-width:60%;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.shd-ghost{ position:absolute; left:0; right:0; z-index:15; background:rgba(200,67,111,0.25); border:2px dashed var(--stamp); pointer-events:none; }
+
+/* Week view (read only) */
+.shd-wbg{ position:absolute; left:0; right:0; pointer-events:none; overflow:hidden; }
+.shd-wlab{ position:absolute; top:1px; right:2px; font-size:8.5px; font-weight:700; line-height:1.1; background:rgba(255,255,255,0.55); border-radius:4px; padding:0 3px; max-width:90%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+/* "+ Add" menu */
+.shd-addwrap{ position:relative; display:inline-block; }
+.shd-menu{ display:none; position:absolute; right:0; top:110%; z-index:60; min-width:150px; background:#fff; border:1px solid var(--line); border-radius:12px; box-shadow:0 6px 20px rgba(0,0,0,0.15); overflow:hidden; }
+.shd-menu.show{ display:block; }
+.shd-menu button{ display:block; width:100%; text-align:left; font-size:13.5px; padding:11px 14px; border:0; border-radius:0; background:#fff; color:var(--ink); cursor:pointer; }
+.shd-menu button:hover{ background:var(--stamp-soft); }
+
+/* Editor */
+.shd-modal{ position:fixed; inset:0; z-index:200; background:rgba(43,30,34,0.45); display:flex; align-items:flex-end; justify-content:center; }
+.shd-sheet{ background:#fff; width:100%; max-width:480px; max-height:90vh; overflow:auto; border-radius:18px 18px 0 0; padding:16px 16px 0; color:var(--ink); }
+@media (min-width:600px){ .shd-modal{ align-items:center; } .shd-sheet{ border-radius:18px; padding-bottom:12px; } }
+.shd-sheet h2{ margin:0 0 6px; font-size:16px; }
+.shd-sheet label{ display:block; font-size:11.5px; font-weight:600; color:var(--muted); margin:10px 0 4px; }
+.shd-sheet input[type=text], .shd-sheet input[type=time], .shd-sheet input[type=date]{ width:100%; font:inherit; font-size:14px; padding:8px; border:1.5px solid var(--line); border-radius:9px; box-sizing:border-box; }
+.shd-sheet input[type=range]{ width:100%; accent-color:var(--stamp); }
+.shd-row{ display:flex; gap:8px; } .shd-row > *{ flex:1; }
+.shd-chips{ display:flex; gap:5px; flex-wrap:wrap; }
+.shd-pill{ font-size:12px; padding:6px 10px; border-radius:18px; border:1.5px solid var(--line); background:#fff; color:var(--muted); cursor:pointer; }
+.shd-pill.on{ background:var(--stamp); border-color:var(--stamp); color:#fff; }
+.shd-sw{ display:flex; gap:7px; flex-wrap:wrap; align-items:center; }
+.shd-sw button{ width:30px; height:30px; padding:0; border-radius:50%; border:2px solid #fff; box-shadow:0 0 0 1.5px var(--line); cursor:pointer; }
+.shd-sw button.on{ box-shadow:0 0 0 2.5px var(--ink); }
+.shd-sw input[type=color]{ width:34px; height:34px; border:none; padding:0; background:none; cursor:pointer; }
+.shd-prev{ position:relative; margin-top:8px; height:56px; border-radius:10px; border:1px solid var(--line); overflow:hidden; background:#fff; }
+.shd-pbg{ position:absolute; inset:0; } .shd-pbg span{ position:absolute; top:3px; right:6px; font-size:10px; font-weight:700; }
+.shd-pblk{ position:absolute; left:30%; top:8px; width:40%; height:38px; border-radius:6px; background:#C8436F; color:#fff; font-size:11px; font-weight:600; padding:4px 6px; box-sizing:border-box; line-height:1.2; }
+.shd-days-off{ background:var(--accent-soft); border-radius:12px; padding:10px; margin-top:12px; }
+.shd-days-off p{ margin:0 0 6px; font-size:12px; font-weight:600; color:var(--accent); }
+.shd-btn{ font-size:13px; padding:8px 13px; border:1.5px solid var(--stamp); background:#fff; color:var(--stamp); border-radius:10px; cursor:pointer; }
+.shd-fill{ background:var(--stamp); color:#fff; }
+.shd-danger{ border-color:#d66; color:#b33; }
+.shd-acts{ display:flex; gap:8px; margin-top:12px; position:sticky; bottom:0; background:#fff; padding:10px 0 14px; }
+.shd-err{ color:#b33; font-size:12.5px; margin:8px 0 0; min-height:0; }
+.shd-hint{ font-size:11.5px; color:var(--muted); margin:6px 0 0; }
+.shd-mini{ background:#fff; border-radius:12px; padding:8px; margin-top:8px; }
+.shd-mh{ display:flex; align-items:center; justify-content:space-between; font-weight:700; font-size:13px; margin-bottom:4px; }
+.shd-g{ display:grid; grid-template-columns:repeat(7,1fr); gap:3px; text-align:center; }
+.shd-g i{ font-style:normal; font-size:10px; color:var(--muted); }
+.shd-g button{ font-size:12.5px; aspect-ratio:1; border-radius:50%; border:0; background:transparent; padding:0; cursor:pointer; color:var(--ink); }
+.shd-g button:disabled{ color:#ccc; cursor:default; }
+.shd-g button.sel{ background:var(--stamp); color:#fff; font-weight:700; }
+.shd-g button.td{ box-shadow:inset 0 0 0 1.5px var(--accent); }
+
+/* Tap model: selected block / slot */
+.event-block.shd-sel{ outline:2.5px solid var(--accent); outline-offset:1px; z-index:8; }
+.shd-selslot{ position:absolute; left:2px; right:2px; border:2px solid var(--accent); border-radius:6px; background:rgba(138,100,16,0.07); pointer-events:none; }

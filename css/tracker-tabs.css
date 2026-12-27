@@ -52,3 +52,17 @@
 
 /* Nothing is cut off at the bottom: pages grow to fit their content and the whole screen scrolls (27 Dec) */
 .trk-page{ max-height:none !important; overflow:visible !important; padding-bottom:22px; }
+
+/* ---- Coin chip sits in the top bar next to Sign out, same height as that button (27 Dec) ---- */
+.sheet:not(.in-tracker) .trk-coin{ display:none; }
+.hdr-actions .trk-coin{
+  height:36px; min-height:36px; box-sizing:border-box; gap:6px; padding:0 10px;
+  border:1px solid var(--trk-gold); border-radius:4px; background:var(--paper); align-self:auto;
+}
+.hdr-actions .trk-coin svg{ width:22px; height:22px; }
+.hdr-actions .trk-coin b{ font-size:16px; }
+.hdr-actions .trk-coin-today{ font-size:11px; font-family:'IBM Plex Mono',monospace; white-space:nowrap; }
+@media (max-width: 600px){
+  .hdr-actions{ flex-wrap:wrap; justify-content:flex-end; width:100%; }
+  .hdr-actions .trk-coin{ flex:1 0 100%; justify-content:center; order:-1; }
+}

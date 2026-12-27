@@ -1013,6 +1013,9 @@
         </div>
         <div class="trk-dots" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
       </div>`;
+    // The coin chip lives in the top bar, just left of Sign out (CSS shows it only on the Tracker view)
+    const coinChip = root.querySelector('.trk-coin'), topBtns = $('signOutBtn') && $('signOutBtn').parentNode;
+    if (coinChip && topBtns) { topBtns.classList.add('hdr-actions'); topBtns.insertBefore(coinChip, $('signOutBtn')); }
     if (window.Finance) Finance.init($('trkFinancePage'), () => col('finance'));
     root.addEventListener('click', onClick);
     root.addEventListener('input', onInput);

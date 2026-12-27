@@ -7,8 +7,9 @@
 <link rel="stylesheet" href="css/timetable.css?v=2026-12-27a">
 <link rel="stylesheet" href="css/tracker.css?v=2026-12-27a"><!-- TRACKER -->
 <link rel="stylesheet" href="css/theme.css?v=2026-12-27a"><!-- pink and gold theme -->
-<link rel="stylesheet" href="css/tracker-tabs.css?v=2026-12-27c"><!-- TRACKER: tab row, coin chip, phone fixes -->
+<link rel="stylesheet" href="css/tracker-tabs.css?v=2026-12-27d"><!-- TRACKER: tab row, coin chip, phone fixes -->
 <link rel="stylesheet" href="css/finance.css?v=2026-12-21c"><!-- TRACKER: Finance tab -->
+<link rel="stylesheet" href="css/shades.css?v=2026-12-27a"><!-- background shades -->
 </head>
 <body>
 
@@ -196,7 +197,7 @@
   <p class="day-lock-banner" id="dayLockBanner" style="display:none;"></p>
 
   <div class="calendar-hint-row">
-    <p class="calendar-hint">Click any empty space to add an activity block. Drag a block to move it, drag its bottom edge to resize, click it to edit or add a note. Everything autosaves as you go.</p>
+    <p class="calendar-hint">Tap an empty slot or a block to select it. Double-tap an empty slot to add a block, or double-tap a block to edit it and add a note. Hold and drag on empty space to draw a background shade. Drag a block to move it, drag its bottom edge to resize. Everything autosaves as you go.</p>
     <div class="calendar-hint-actions">
       <button type="button" class="secondary week-view-btn" id="weekViewBtn">Week view</button>
       <button type="button" class="secondary" id="expandTimetableBtn">Expand</button>
@@ -467,7 +468,8 @@ personal use) so your data follows you across every device.
 <script src="js/task-repeats.js?v=2026-12-21b"></script>
 <script src="js/finance.js?v=2026-12-27a"></script>
 <script src="js/tracker-summary.js?v=2026-12-27a"></script>
-<script src="js/tracker.js?v=2026-12-27c"></script>
+<script src="js/tracker.js?v=2026-12-27d"></script>
+<script src="js/shades.js?v=2026-12-27a"></script><!-- background shades (must load after timetable.js) -->
 
 </body>
 </html>
