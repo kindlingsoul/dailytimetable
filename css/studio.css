@@ -10,8 +10,6 @@
 #studioSection h2,#studioSection h3{font-family:'Inter',system-ui,sans-serif;font-weight:700;text-transform:none;letter-spacing:0;color:var(--ink)}
 #studioSection p{margin:0}
 #studioSection label{text-transform:none;letter-spacing:0}
-.sheet.in-studio header .subtitle,.in-studio #dayWeatherHoliday{display:none !important}
-@media (min-width:1000px){.sheet.in-studio{max-width:1700px;margin-left:auto;margin-right:auto}}
 #studioSection .stu-head{margin-bottom:6px}
 #studioSection .stu-load{padding:30px 10px;text-align:center;color:var(--mut)}
 #studioSection .wbox{background:#fff;border:1px solid var(--pink-l);border-radius:14px;padding:12px 14px;font-size:13px;color:var(--ink);margin-bottom:10px;box-shadow:0 2px 10px rgba(200,67,111,.08)}
@@ -118,3 +116,24 @@
 #studioSection .lanes{grid-auto-rows:26px;min-height:84px}
 #studioSection .dow div{font-size:9px;padding:6px 0}
 #studioSection .flag .lbl{overflow:hidden;text-overflow:ellipsis}}
+
+/* ---- Same frame on Timetable, Studio and Tracker (29 Dec) ----
+   The lines under the title are hidden but keep their room, so the switch bar and
+   everything under it stays at the same height when you change tabs, and the Tracker
+   uses the same width as the Timetable. */
+.sheet.in-studio header .subtitle,.sheet.in-studio #dayWeatherHoliday{visibility:hidden}
+.sheet.in-tracker header .subtitle{display:block !important;visibility:hidden}
+.sheet.in-tracker #dayWeatherHoliday:not([style*="none"]){display:block !important;visibility:hidden}
+@media (min-width:1000px){.sheet.in-tracker{max-width:min(96vw,2200px)}}
+
+/* ---- tick circles: just the filled dot, no gold ring (29 Dec) ---- */
+#studioSection input[type=radio]:focus,#studioSection input[type=radio]:focus-visible,
+#studioSection input[type=checkbox]:focus,#studioSection input[type=checkbox]:focus-visible{outline:none;box-shadow:none}
+#studioSection input:focus,#studioSection select:focus,#studioSection textarea:focus{outline:2px solid var(--pink-l);outline-offset:1px}
+#studioSection input[type=radio],#studioSection input[type=checkbox]{padding:0}
+
+/* ---- Details card is as wide as the calendar (29 Dec) ---- */
+#studioSection #detail{border:1px solid var(--pink-l);border-bottom:0;border-radius:16px 16px 0 0}
+#studioSection .dcard{max-width:none;margin:0;padding:18px 18px 40px}
+/* always keep the page scrollbar, so the page does not shift sideways between tabs */
+html{overflow-y:scroll}

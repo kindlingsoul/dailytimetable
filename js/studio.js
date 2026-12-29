@@ -18,7 +18,8 @@
 (function () {
 'use strict';
 
-const CATS={Blog:{bg:'#EBD8E4',fg:'#5E2D4D'},Personal:{bg:'#F3E6C4',fg:'#6B4F12'},Writing:{bg:'#DCD6EE',fg:'#41366B'},Admin:{bg:'#D3E8E4',fg:'#24574F'}};
+const DEFCATS={Blog:{bg:'#EBD8E4',fg:'#5E2D4D'},Personal:{bg:'#F3E6C4',fg:'#6B4F12'},Writing:{bg:'#DCD6EE',fg:'#41366B'},Admin:{bg:'#D3E8E4',fg:'#24574F'}};
+let CATS={Blog:{bg:'#EBD8E4',fg:'#5E2D4D'},Personal:{bg:'#F3E6C4',fg:'#6B4F12'},Writing:{bg:'#DCD6EE',fg:'#41366B'},Admin:{bg:'#D3E8E4',fg:'#24574F'}};
 const PAL=[{bg:'#EBD8E4',fg:'#5E2D4D',n:'Blush'},{bg:'#F7D9DE',fg:'#8A2F45',n:'Rose'},{bg:'#F7E1D2',fg:'#8A4524',n:'Peach'},{bg:'#F3E6C4',fg:'#6B4F12',n:'Gold'},{bg:'#E3EBC6',fg:'#4A5A17',n:'Olive'},{bg:'#D3E8E4',fg:'#24574F',n:'Mint'},{bg:'#D4E4F2',fg:'#2A5273',n:'Sky'},{bg:'#DCD6EE',fg:'#41366B',n:'Lilac'},{bg:'#E8D6EE',fg:'#6A2F7A',n:'Orchid'},{bg:'#E4DFD8',fg:'#524A3F',n:'Stone'}];
 const mixc=(h,t,a)=>{const n=parseInt(h.slice(1),16),r=[n>>16,(n>>8)&255,n&255].map((v,i)=>Math.round(v*(1-a)+t*a));return '#'+r.map(v=>v.toString(16).padStart(2,'0')).join('')};
 const fromHex=h=>({bg:mixc(h,255,.72),fg:mixc(h,0,.55),hex:h,custom:true});
@@ -50,6 +51,8 @@ const toast=t=>{const e=$('toast');e.textContent=t;e.style.display='block';clear
 
 function renderLegend(){
   $('legend').innerHTML=Object.entries(CATS).map(([n,c])=>`<span class="chip ${focus===n?'sel':''}" data-cat="${n}"><i style="background:${c.fg}"></i>${n}</span>`).join('');
+  $('legend').insertAdjacentHTML('beforeend','<button type="button" id="legEd" style="background:none;border:0;font-size:12px;color:var(--pink);font-weight:600;padding:3px 6px">&#9998; Edit categories</button>');
+  $('legEd').onclick=()=>catManager(()=>$('ov').classList.remove('open'));
   $('legend').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{const n=c.dataset.cat;focus=focus===n?null:n;render()});
 }
 function render(){
@@ -176,7 +179,7 @@ function showPanel(){
   <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-top:8px"><span>Progress</span><b>${pr}%</b></div><div class="prog"><i style="width:${pr}%"></i></div>
   <div class="sec" style="color:var(--ink);text-transform:none;font-size:14px;letter-spacing:0;display:flex;justify-content:space-between;align-items:center">Sprint schedule<span style="display:flex;gap:4px;align-items:center">${editSp?`<button type="button" id="undo" title="Undo" aria-label="Undo" ${hist.u.length?'':'disabled'} style="background:none;border:0;font-size:17px;color:var(--pink);padding:0 5px;opacity:${hist.u.length?1:.3}">&#8630;</button><button type="button" id="redo" title="Redo" aria-label="Redo" ${hist.r.length?'':'disabled'} style="background:none;border:0;font-size:17px;color:var(--pink);padding:0 5px;opacity:${hist.r.length?1:.3}">&#8631;</button>`:''}<button type="button" id="spEd" title="${editSp?'Done':'Edit'}" aria-label="Edit schedule" style="background:${editSp?'var(--pink)':'none'};color:${editSp?'#fff':'var(--mut)'};border:0;border-radius:10px;padding:3px 9px;font-size:${editSp?'12px':'15px'}">${editSp?'Done':'&#9998;'}</button></span></div>
   ${items.map(i=>`<div class="sp ${i.done?'done':''}"><input type="checkbox" id="ck_${i.id}" data-k="${i.k}" data-i="${i.id}" ${i.done?'checked':''}><label for="ck_${i.id}" class="lb">${tile(i)}<span class="t">${editSp&&renId===i.id?`<input class="rn" data-k="${i.k}" data-i="${i.id}" value="${esc(i.text)}" style="width:100%;padding:3px 7px">`:`<b>${esc(i.text)}</b>`}${editSp?`<span>${i.k==='m'&&i.type!=='publish'?'':tsel(i.min||0,'mn',`data-k="${i.k}" data-i="${i.id}"`)+(i.perDay?' <span style="font-size:11px">per day</span>':'')}</span><span><input type="date" class="dtm" data-k="${i.k}" data-i="${i.id}" value="${i.date}" title="${i.end?'Move the whole run to start on this day':'Change the due date'}" style="padding:2px 5px;font-size:12px;margin-top:3px"></span>`:`<span>${sub(i)}</span>`}</span></label><span style="flex:1"></span>${i.k==='m'?'<span class="due">Due</span>':''}${editSp?`<button type="button" class="pn" data-i="${i.id}" title="Rename" aria-label="Rename" style="background:none;border:0;color:var(--pink);font-size:14px;padding:0 4px">&#9998;</button>`:''}${editSp?`<button type="button" class="rm" data-k="${i.k}" data-i="${i.id}" title="Remove" aria-label="Remove">&times;</button>`:''}</div>`).join('')}
-  ${addOpen?'':'<button type="button" class="ghost" id="addOpenBtn" style="margin-top:12px">+ Add a task</button>'}
+  <div class="row" style="margin-top:12px">${addOpen?'':'<button type="button" class="ghost" id="addOpenBtn">+ Add a task</button>'}<button class="ghost" id="lnk">Add these to my to-do lists</button></div>
   <div class="addbox" style="${addOpen?'':'display:none'}"><div style="display:flex;justify-content:space-between;align-items:center"><div class="ttl">Add a task</div><button type="button" id="addCancel" aria-label="Close" style="background:none;border:0;color:var(--mut);font-size:18px;padding:0 4px">&times;</button></div>
     <label>What is it?</label>
     <div class="seg" id="nty"><label><input type="radio" name="ty" value="task" checked> Task</label><label><input type="radio" name="ty" value="publish"> Publish due</label><label><input type="radio" name="ty" value="deadline"> Deadline</label></div>
@@ -186,10 +189,7 @@ function showPanel(){
     <button class="btn" id="addT" style="margin-top:12px;width:100%">Add task</button></div>
   <div class="sec">Notes &amp; reflections</div>
   <textarea id="nn" placeholder="What worked? What would you change?">${esc(p.notes)}</textarea>
-  <div class="row" style="margin-top:12px"><button class="ghost" id="lnk">Add these to my to-do lists</button></div>
-  <div class="row" style="margin-top:12px;justify-content:space-between">
-    <div class="row" style="margin:0"><button class="btn" id="ed">Edit</button><button class="ghost" id="rs">Reschedule</button></div>
-    <button class="danger" id="del">Delete</button></div>
+  <div class="row" style="margin-top:12px"><button class="btn" id="ed">Edit project</button><button class="danger" id="del">Delete</button></div>
   <div id="sub"></div></div>`;
   $('x').onclick=closePanel;
   $('stBtn').onclick=e=>{e.stopPropagation();const m=$('stMenu');m.style.display=m.style.display==='none'?'block':'none'};
@@ -217,8 +217,12 @@ function showPanel(){
   $('addT').onclick=()=>{const t=$('nt').value.trim();if(!t){toast('Type what needs doing');$('nt').focus();return}const d=$('nd').value||p.start;let e=$('ne').value;if(e&&e<=d)e='';const mn=(+$('detail').querySelector('.na.th').value)*60+(+$('detail').querySelector('.na.tm').value);const ty=$('detail').querySelector('input[name=ty]:checked').value;if(ty!=='task'){p.ms.push({id:nid('m'),date:d,label:t,short:t.split(' ').slice(0,2).join(' '),type:ty,min:mn,done:false});if(d>p.end)p.end=d;if(d<p.start)p.start=d;addOpen=false;render();showPanel();toast(ty==='publish'?'Publish day added':'Deadline added');return}const o={id:nid('t'),text:t,date:d,min:mn,done:false};if(e){o.end=e;o.perDay=$('npd').checked}p.tasks.push(o);const last=e||d;if(last>p.end)p.end=last;if(d<p.start)p.start=d;addOpen=false;render();showPanel();toast('Task added')};
   $('lnk').onclick=()=>todoDialog(p);
   $('ed').onclick=()=>editForm(p);
-  $('rs').onclick=()=>reschedule(p);
-  $('del').onclick=()=>{$('sub').innerHTML=`<div class="wbox" style="margin-top:12px">Delete "${esc(p.name)}" and all its tasks? <button class="danger" id="yes" style="margin-left:8px">Yes, delete</button> <button class="ghost" id="no">Keep</button></div>`;$('yes').onclick=()=>{[...p.tasks.map(o=>[o,'t']),...p.ms.map(o=>[o,'m'])].forEach(([o,k])=>removeLines(p,o,k));projects=projects.filter(x=>x!==p);closePanel();render();toast('Project deleted')};$('no').onclick=()=>$('sub').innerHTML=''};
+  $('del').onclick=async()=>{
+    const sent=[...p.tasks,...p.ms].some(o=>o.sent);
+    const yes=await askCard('Delete this project?','"'+p.name+'" and all its tasks will be deleted.'+(sent?' Its lines in your to-do lists will be removed too.':'')+' This cannot be undone.','Yes, delete','Keep it');
+    if(!yes)return;
+    [...p.tasks.map(o=>[o,'t']),...p.ms.map(o=>[o,'m'])].forEach(([o,k])=>removeLines(p,o,k));projects=projects.filter(x=>x!==p);closePanel();render();toast('Project deleted');
+  };
   $('detail').classList.add('show');window.scrollTo(0,keep);
 }
 
@@ -439,19 +443,24 @@ function reschedule(p){
   $('sub').innerHTML=`<div class="form"><label>Move the whole project (tasks and deadlines shift with it) to start on</label><div class="row"><input type="date" id="ns" value="${p.start}"><button class="btn" id="go">Move</button></div></div>`;
   $('go').onclick=()=>{const n=diff(p.start,$('ns').value);if(!n)return;moveLines(p,n);const mv=s=>addD(s,n);p.start=mv(p.start);p.end=mv(p.end);p.tasks.forEach(t=>{t.date=mv(t.date);if(t.end)t.end=mv(t.end)});p.ms.forEach(m=>m.date=mv(m.date));view={y:P(p.start).getFullYear(),m:P(p.start).getMonth()};render();showPanel();toast('Moved by '+n+' day'+(Math.abs(n)>1?'s':''))};
 }
-function editForm(p,day){
-  const isNew=!p;const q=p||{name:'',cat:'Blog',cal:(calView!=='all'?calView:(CALS.some(x=>x.id===defView)?defView:CALS[0].id)),desc:'',start:day||iso(new Date(view.y,view.m,1)),end:day?addD(day,6):iso(new Date(view.y,view.m,7))};
+function editForm(p,day,draft){
+  const isNew=!p;const q=Object.assign({},p||{name:'',cat:Object.keys(CATS)[0],cal:(calView!=='all'?calView:(CALS.some(x=>x.id===defView)?defView:CALS[0].id)),desc:'',start:day||iso(new Date(view.y,view.m,1)),end:day?addD(day,6):iso(new Date(view.y,view.m,7))});
+  if(!CATS[q.cat])q.cat=Object.keys(CATS)[0];
+  if(draft)Object.assign(q,draft.q);
+  if(!CATS[q.cat])q.cat=Object.keys(CATS)[0];
   $('panel').innerHTML=`<h3>${isNew?'New project':'Edit project'}</h3><div class="form">
   <label>Name</label><input id="fn" value="${esc(q.name)}" placeholder="e.g. 7 Days of Breaking the Routine">
   <label>Description</label><textarea id="fd">${esc(q.desc)}</textarea>
-  <label>Category</label><select id="fc">${Object.keys(CATS).map(c=>`<option ${c===q.cat?'selected':''}>${c}</option>`).join('')}</select>
+  <label>Category <button type="button" id="fcEd" style="background:none;border:0;color:var(--pink);font-size:11px;font-weight:600;padding:0 4px">&#9998; Edit categories</button></label><select id="fc">${Object.keys(CATS).map(c=>`<option ${c===q.cat?'selected':''}>${c}</option>`).join('')}</select>
   <label>Which calendar?</label><div class="seg" id="fcal">${CALS.map((c,k)=>`<label><input type="radio" name="cl" value="${c.id}" ${(q.cal&&CALS.some(x=>x.id===q.cal)?q.cal:(calView!=='all'?calView:(CALS.some(x=>x.id===defView)?defView:CALS[0].id)))===c.id?'checked':''}> ${esc(c.name)}</label>`).join('')}</div>
   <label>Colour</label><div id="pal" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px"></div>
   <div id="cprev" style="margin-top:10px"></div>
   <div class="two"><div><label>Start</label><input type="date" id="fs" value="${q.start}"></div><div><label>End</label><input type="date" id="fe" value="${q.end}"></div></div>
   <div class="row" style="margin-top:14px"><button class="btn" id="sv">Save</button><button class="ghost" id="cn">Cancel</button></div></div>`;
   $('ov').classList.add('open');
-  let pick=(p&&p.c)||CATS[q.cat];
+  let pick=(draft&&draft.pick)||(p&&p.c)||CATS[q.cat];
+  const grab=()=>({pick,q:{name:$('fn').value,desc:$('fd').value,cat:$('fc').value,cal:(root.querySelector('input[name=cl]:checked')||{}).value,start:$('fs').value,end:$('fe').value}});
+  $('fcEd').onclick=()=>{const d=grab();catManager(()=>editForm(p,day,d))};
   const drawPal=()=>{$('pal').innerHTML=PAL.map((c,i)=>`<button type="button" data-i="${i}" title="${c.n}" aria-label="${c.n}" style="width:34px;height:34px;border-radius:50%;background:${c.bg};border:${c.bg===pick.bg?'3px solid '+c.fg:'2px solid #fff'};box-shadow:0 0 0 1px #E4CED6;padding:0"></button>`).join('');
     $('pal').insertAdjacentHTML('beforeend',`<label title="Pick any colour" style="position:relative;width:34px;height:34px;border-radius:50%;background:conic-gradient(#f66,#fd6,#6d8,#6cf,#a6f,#f6b,#f66);box-shadow:0 0 0 ${pick.custom?'3px '+pick.fg:'1px #E4CED6'};cursor:pointer;margin:0"><input type="color" id="cc" value="${pick.hex||'#C8436F'}" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;padding:0;border:0"></label><span style="font-size:11px;color:var(--mut);align-self:center">Colour wheel</span>`);
     $('cc').oninput=e=>{pick=fromHex(e.target.value);drawPrev()};
@@ -468,6 +477,57 @@ function editForm(p,day){
     else Object.assign(p,{name:n,desc:$('fd').value,cat:$('fc').value,c:pick,cal:root.querySelector('input[name=cl]:checked').value,start:s,end:e});
     $('ov').classList.remove('open');render();showPanel()};
 }
+
+// ---------- categories: add, rename, recolour, delete ----------
+function catManager(back,sub){
+  $('ov').classList.add('open');
+  const used=n=>projects.filter(p=>p.cat===n).length;
+  const sw=c=>`<i style="width:16px;height:16px;border-radius:5px;background:${c.bg};border:1.5px solid ${c.fg};display:inline-block;flex:none"></i>`;
+  const list=()=>{
+    $('panel').innerHTML=`<h3>Categories</h3><div style="font-size:12px;color:var(--mut);margin:2px 0 8px">The legend updates by itself.</div>
+    ${Object.entries(CATS).map(([n,c])=>`<div style="display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid #F5E4E9">${sw(c)}<b style="flex:1;font-weight:600">${esc(n)}</b><span style="font-size:11px;color:var(--mut)">${used(n)} project${used(n)===1?'':'s'}</span><button type="button" class="cEd" data-n="${esc(n)}" aria-label="Edit ${esc(n)}" style="background:none;border:0;color:var(--pink);font-size:15px;padding:0 4px">&#9998;</button></div>`).join('')}
+    <div class="row" style="margin-top:12px"><button class="ghost" id="cNew">+ New category</button><button class="btn" id="cDone">Done</button></div>`;
+    $('cDone').onclick=()=>{render();back()};
+    $('cNew').onclick=()=>form(null);
+    $('panel').querySelectorAll('.cEd').forEach(b=>b.onclick=()=>form(b.dataset.n));
+  };
+  const form=(old)=>{
+    let pick=old?{...CATS[old]}:{...PAL[Object.keys(CATS).length%PAL.length]};
+    $('panel').innerHTML=`<h3>${old?'Edit category':'New category'}</h3><div class="form">
+      <label>Name</label><input id="cn1" value="${old?esc(old):''}" maxlength="20" placeholder="e.g. Travel">
+      <label>Colour</label><div id="cpal" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px"></div>
+      <div id="cpv" style="margin-top:10px"></div>
+      <div id="cerr" style="color:#b3261e;font-size:12px;margin-top:6px"></div>
+      <div class="row" style="margin-top:14px"><button class="btn" id="cSave">Save</button><button class="ghost" id="cBack">Back</button>${old&&Object.keys(CATS).length>1?'<button class="danger" id="cDel" style="margin-left:auto">Delete</button>':''}</div><div id="cdlg"></div></div>`;
+    const prev=()=>{$('cpv').innerHTML=`<div style="background:${pick.bg};color:${pick.fg};border-radius:8px;padding:5px 10px;font-weight:600;font-size:12px">${esc($('cn1').value||'Category name')}</div>`};
+    const pal=()=>{$('cpal').innerHTML=PAL.map((c,i)=>`<button type="button" data-i="${i}" title="${c.n}" aria-label="${c.n}" style="width:34px;height:34px;border-radius:50%;background:${c.bg};border:${c.bg===pick.bg?'3px solid '+c.fg:'2px solid #fff'};box-shadow:0 0 0 1px #E4CED6;padding:0"></button>`).join('')+`<label title="Pick any colour" style="position:relative;width:34px;height:34px;border-radius:50%;background:conic-gradient(#f66,#fd6,#6d8,#6cf,#a6f,#f6b,#f66);box-shadow:0 0 0 ${pick.custom?'3px '+pick.fg:'1px #E4CED6'};cursor:pointer;margin:0"><input type="color" id="ccc" value="${pick.hex||'#C8436F'}" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;padding:0;border:0"></label><span style="font-size:11px;color:var(--mut);align-self:center">Colour wheel</span>`;
+      $('ccc').oninput=e=>{pick=fromHex(e.target.value);prev()};$('ccc').onchange=()=>pal();
+      $('cpal').querySelectorAll('button').forEach(b=>b.onclick=()=>{pick={...PAL[+b.dataset.i]};pal()});prev()};
+    pal();$('cn1').oninput=prev;
+    $('cBack').onclick=list;
+    $('cSave').onclick=()=>{
+      const n=$('cn1').value.trim().slice(0,20);
+      if(!n){$('cerr').textContent='Give it a name.';return}
+      if(n!==old&&CATS[n]){$('cerr').textContent='You already have a category with that name.';return}
+      const c={bg:pick.bg,fg:pick.fg};
+      if(old){
+        const oc=CATS[old],next={};
+        Object.keys(CATS).forEach(k=>{if(k===old)next[n]=c;else next[k]=CATS[k]});
+        CATS=next;
+        projects.forEach(p=>{if(p.cat===old){p.cat=n;if(p.c&&p.c.bg===oc.bg)p.c=Object.assign({},c)}});   // projects that used the category colour follow it
+        if(focus===old)focus=n;
+      }else CATS[n]=c;
+      schedSave();list();
+    };
+    if($('cDel'))$('cDel').onclick=()=>{
+      const k=used(old),others=Object.keys(CATS).filter(x=>x!==old);
+      $('cdlg').innerHTML=`<div class="wbox" style="margin-top:12px"><b>Delete "${esc(old)}"?</b>${k?`<div style="margin:6px 0">${k} project${k>1?'s':''} will move to <select id="cmv" style="padding:2px 6px">${others.map(o=>`<option>${esc(o)}</option>`).join('')}</select>.</div>`:''}<button class="danger" id="cYes">Yes, delete</button> <button class="ghost" id="cNo">Keep</button></div>`;
+      $('cNo').onclick=()=>$('cdlg').innerHTML='';
+      $('cYes').onclick=()=>{const to=k?$('cmv').value:null;projects.forEach(p=>{if(p.cat===old){p.cat=to;if(p.c&&p.c.bg===CATS[old].bg)p.c=Object.assign({},CATS[to])}});delete CATS[old];if(focus===old)focus=null;schedSave();list()};
+    };
+  };
+  if(sub==='new')form(null);else list();
+}
 function closePanel(){const was=!!openId;discard();$('ov').classList.remove('open');$('detail').innerHTML='';$('detail').classList.remove('show','anim');if(was)window.scrollTo({top:0,behavior:'instant'});openId=null;render()}
 let legOn=false;
 const wire=()=>{$('ov').onclick=e=>{if(e.target===$('ov'))closePanel()};
@@ -481,7 +541,7 @@ $('todayBtn').onclick=()=>{const t=new Date();view={y:t.getFullYear(),m:t.getMon
 // ---------- saving and loading ----------
 let loaded = false, loadedUid = null, loading = false, saving = false, again = false, saveTimer = null;
 let lastP = {}, lastS = '';
-const settingsJson = () => JSON.stringify({ cals: CALS, defView });
+const settingsJson = () => JSON.stringify({ cals: CALS, defView, cats: CATS });
 const clean = (p) => JSON.parse(JSON.stringify(p));
 const ucol = (name) => db.collection('users').doc(currentUid).collection(name);
 
@@ -512,7 +572,7 @@ async function flush() {
       gone.slice(Math.max(0, i * 400 - ops.length), Math.max(0, i * 400 - ops.length) + 400).forEach((id) => b.delete(ucol('projects').doc(id)));
       await b.commit();
     }
-    if (sChanged) await ucol('studio').doc('settings').set({ cals: JSON.parse(sj).cals, defView, updatedAt: stamp });
+    if (sChanged) await ucol('studio').doc('settings').set({ cals: JSON.parse(sj).cals, defView, cats: JSON.parse(sj).cats, updatedAt: stamp });
     ops.forEach((o) => { lastP[o.id] = o.j; });
     gone.forEach((id) => { delete lastP[id]; });
     lastS = sj;
@@ -539,11 +599,12 @@ async function load() {
       delete p.updatedAt;
       return p;
     });
-    CALS = [{ id: 'personal', name: 'Personal' }, { id: 'blog', name: 'Blog' }]; defView = 'all';
+    CALS = [{ id: 'personal', name: 'Personal' }, { id: 'blog', name: 'Blog' }]; defView = 'all'; CATS = JSON.parse(JSON.stringify(DEFCATS));
     if (st.exists) {
       const v = st.data() || {};
       if (Array.isArray(v.cals) && v.cals.length) CALS = v.cals.map((c) => ({ id: String(c.id), name: String(c.name || 'Calendar') }));
       if (typeof v.defView === 'string') defView = v.defView;
+      if (v.cats && typeof v.cats === 'object' && Object.keys(v.cats).length) CATS = v.cats;
     }
     // a project that points at a calendar that no longer exists goes to the first one
     projects.forEach((p) => { if (!CALS.some((c) => c.id === p.cal)) p.cal = CALS[0].id; });
