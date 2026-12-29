@@ -1509,7 +1509,7 @@
       if (day.style.display !== 'none' || week.style.display !== 'none') lastTimetableView = week.style.display !== 'none' ? 'week' : 'day';
       day.style.display = 'none'; week.style.display = 'none';
       trk.style.display = 'block';
-      $('mainTitle').textContent = 'Habit Tracker';
+      $('mainTitle').textContent = 'Tracker';
       viewDate = viewDate > todayStr() ? todayStr() : viewDate;
       tasksForDate.date = null; // re-read to-dos, they may have changed in the timetable
       renderAll();

@@ -154,3 +154,6 @@ html{overflow-y:scroll}
 #stuSub{display:none}
 .sheet.in-studio #stuSub{display:block}
 .sheet.in-studio header .subtitle:not(#stuSub){display:none !important}
+
+/* same page position on all three tabs: centred like the Tracker (30 Dec) */
+@media (min-width:1000px){ .sheet{ margin-left:auto !important; margin-right:auto !important; } }
