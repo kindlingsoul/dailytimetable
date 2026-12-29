@@ -50,7 +50,7 @@ const progress=p=>{const a=p.tasks.length+p.ms.length;if(!a)return 0;return Math
 const toast=t=>{const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2200)};
 
 function renderLegend(){
-  $('legend').innerHTML=Object.entries(CATS).map(([n,c])=>`<span class="chip ${focus===n?'sel':''}" data-cat="${n}"><i style="background:${c.fg}"></i>${n}</span>`).join('');
+  $('legend').innerHTML=Object.entries(CATS).map(([n,c])=>`<span class="chip ${focus===n?'sel':''}" data-cat="${n}"><i style="background:${c.bg};box-shadow:0 0 0 1.5px ${c.fg}"></i>${n}</span>`).join('');
   $('legend').insertAdjacentHTML('beforeend','<button type="button" id="legEd" style="background:none;border:0;font-size:12px;color:var(--pink);font-weight:600;padding:3px 6px">&#9998; Edit categories</button>');
   $('legEd').onclick=()=>catManager(()=>$('ov').classList.remove('open'));
   $('legend').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{const n=c.dataset.cat;focus=focus===n?null:n;render()});
@@ -160,18 +160,24 @@ function showPanel(){
   const days=diff(p.start,p.end)+1,tot=p.tasks.reduce((a,t)=>a+taskMin(t),0)+p.ms.reduce((a,m)=>a+(m.min||0),0),pr=progress(p);
   const pubs=p.ms.filter(m=>m.type==='publish').length;
   const range=fmt(p.start).split(' ')[0]+'–'+fmtY(p.end).replace(/ \d{4}$/,'')+' '+P(p.end).getFullYear();
-  const items=[...p.tasks.map(t=>({...t,k:'t'})),...p.ms.map(m=>({...m,k:'m',text:m.label}))].sort((a,b)=>a.date.localeCompare(b.date));
+  const items=[...p.tasks.map(t=>({...t,k:'t'})),...p.ms.map(m=>({...m,k:'m',text:m.label}))].sort((a,b)=>a.date.localeCompare(b.date)||(a.end||a.date).localeCompare(b.end||b.date)||String(a.text).localeCompare(String(b.text)));
   const tile=i=>{const dd=i.end?P(i.date).getDate()+'–'+P(i.end).getDate():P(i.date).getDate();const due=i.k==='m';const c=due?DUE:p.c;return `<div class="tile" style="background:${c.bg};color:${c.fg}">${dd}<small>${P(i.date).toLocaleDateString('en-GB',{month:'short'})}</small></div>`};
   const sub=i=>i.k==='m'?(i.min?mins(i.min):'')+(i.type==='publish'?'':' deadline'):(i.min===0?'Free':i.perDay?mins(i.min)+' per day':mins(i.min));
   const keep=window.scrollY;
   $('detail').innerHTML=`<div class="dcard">
   <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><h3 style="margin:0">${esc(p.name)}</h3><button class="icon" id="x" aria-label="Close" style="flex:none">&times;</button></div>
-  <div style="font-size:12px;color:var(--mut);margin:6px 0">${fmt(p.start)} – ${fmtY(p.end)} · ${days} days · <span class="chip" style="cursor:default;padding:1px 8px"><i style="background:${p.c.fg}"></i>${p.cat}</span></div>
+  <div style="font-size:12px;color:var(--mut);margin:6px 0">${fmt(p.start)} – ${fmtY(p.end)} · ${days} days · <span class="chip" style="cursor:default;padding:1px 8px"><i style="background:${p.c.bg};box-shadow:0 0 0 1.5px ${p.c.fg}"></i>${p.cat}</span></div>
   ${p.desc?`<p style="margin:8px 0">${esc(p.desc)}</p>`:''}
   <div class="row" style="border-bottom:1px solid #F0E3E8;padding-bottom:10px;row-gap:10px">
     <div style="flex:1"><div style="font-size:12px;color:var(--mut)">Estimated workload</div><div style="font-size:17px;font-weight:600">${mins(tot)}</div></div>
     <div style="flex:1"><div style="font-size:12px;color:var(--mut)">Articles to publish</div><div style="font-size:17px;font-weight:600">${pubs}</div></div>
-    <div style="flex:1;min-width:120px;cursor:pointer" id="nextDue" data-i="__ID__" title="Tap to highlight it in the schedule"><div style="font-size:12px;color:var(--mut)">Next due</div>${(()=>{const td=iso(new Date());const nx=p.ms.filter(m=>!m.done).sort((a,b)=>a.date.localeCompare(b.date));const t=nx.find(m=>m.date>=td)||nx[nx.length-1];if(!t)return '<div style="font-size:17px;font-weight:600;color:var(--mut)">None</div>';const dd=diff(td,t.date);const when=dd===0?'today':dd===1?'tomorrow':dd>0?'in '+dd+' days':'overdue';nextId=t.id;return `<div style="font-size:17px;font-weight:600;color:${dd<0?'#b3261e':DUE.fg}" title="${esc(t.label)}">${fmt(t.date)}</div><div style="font-size:11px;color:var(--mut)">${when} · ${t.type==='publish'?'publish':'deadline'}</div>`})()}</div>
+    <div style="flex:1;min-width:120px;cursor:pointer" id="nextDue" data-i="__ID__" title="Tap to highlight it in the schedule"><div style="font-size:12px;color:var(--mut)">Next due</div>${(()=>{const td=iso(new Date());
+      const eff=t=>(t.end&&t.date<td&&t.end>=td)?td:t.date;
+      const nx=[...p.ms.filter(m=>!m.done).map(m=>({id:m.id,date:m.date,label:m.label,kind:m.type==='publish'?'publish':'deadline'})),...p.tasks.filter(t=>!t.done).map(t=>({id:t.id,date:eff(t),label:t.text,kind:'task'}))].sort((a,b)=>a.date.localeCompare(b.date));
+      const t=nx.find(m=>m.date>=td)||nx[nx.length-1];
+      if(!t)return '<div style="font-size:17px;font-weight:600;color:var(--mut)">None</div>';
+      const dd=diff(td,t.date);const when=dd===0?'today':dd===1?'tomorrow':dd>0?'in '+dd+' days':'overdue';nextId=t.id;
+      return `<div style="font-size:17px;font-weight:600;color:${dd<0?'#b3261e':DUE.fg}" title="${esc(t.label)}">${fmt(t.date)}</div><div style="font-size:11px;color:var(--mut)">${when} · ${t.kind}</div><div style="font-size:11px;color:var(--mut);max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.label)}</div>`})()}</div>
     ${(()=>{const td=iso(new Date());const ms=[...p.ms.filter(m=>!m.done&&m.date<td),...p.tasks.filter(t=>!t.done&&(t.end||t.date)<td).map(t=>({id:t.id,label:t.text}))];missIds=ms.map(m=>m.id);
       if(!ms.length)return `<div style="flex:1;min-width:120px" id="missed"><div style="font-size:12px;color:var(--mut)">Deadline missed</div><div style="font-size:17px;font-weight:600;color:var(--mut)">0</div></div>`;
       return `<div id="missed" class="missbox" title="Tap to highlight"><div style="font-size:12px;font-weight:700;color:#A32A22;display:flex;gap:5px;align-items:center"><span aria-hidden="true">&#9888;</span>Deadline missed</div><div style="font-size:22px;font-weight:800;color:#B3261E;line-height:1.1">${ms.length}</div><div style="font-size:11px;font-weight:600;color:#A32A22;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${ms.length>1?'overdue':esc(ms[0].label)}</div></div>`})()}
@@ -678,6 +684,33 @@ function build() {
   $('dow').innerHTML = DOW.map((d) => `<div>${d}</div>`).join('');
   $('stKey').innerHTML = ['Planned', 'In progress', 'Done', 'Paused'].map((x) => sic(x) + ' ' + x).join(' &nbsp; ');
   wire();
+  dateEvents();
+}
+
+// ---------- dates always read dd/mm/yyyy ----------
+// The browser draws <input type="date"> in the phone's own language (often mm/dd/yyyy).
+// Each date box is wrapped: the visible text is dd/mm/yyyy, the real input sits invisibly on top
+// and still opens the calendar picker. Its value stays yyyy-mm-dd for everything else.
+const dmy=v=>v?v.slice(8,10)+'/'+v.slice(5,7)+'/'+v.slice(0,4):'dd/mm/yyyy';
+function wrapDates(){
+  if(!root)return;
+  root.querySelectorAll('input[type=date]').forEach(inp=>{
+    if(inp.parentNode.classList&&inp.parentNode.classList.contains('dwrap'))return;
+    const cs=getComputedStyle(inp);
+    const w=document.createElement('span');w.className='dwrap';
+    const block=inp.style.width==='100%'||!!inp.closest('.form,.two');
+    w.style.display=block?'block':'inline-block';
+    const t=document.createElement('span');t.className='dtxt';
+    t.style.fontSize=cs.fontSize;t.style.padding=cs.padding;
+    t.textContent=dmy(inp.value);
+    inp.parentNode.insertBefore(w,inp);w.appendChild(t);w.appendChild(inp);
+  });
+}
+function dateEvents(){
+  const upd=e=>{const i=e.target;if(i&&i.type==='date'&&i.parentNode&&i.parentNode.classList.contains('dwrap'))i.parentNode.firstChild.textContent=dmy(i.value)};
+  root.addEventListener('input',upd);root.addEventListener('change',upd);
+  root.addEventListener('click',e=>{const i=e.target;if(i&&i.type==='date'&&i.showPicker){try{i.showPicker()}catch(err){}}});
+  new MutationObserver(wrapDates).observe(root,{childList:true,subtree:true});
 }
 let built = false, listening = false;
 function open() {

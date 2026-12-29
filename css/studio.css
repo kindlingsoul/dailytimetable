@@ -53,7 +53,7 @@
 @keyframes stu-pulse{0%,100%{box-shadow:0 0 0 0 rgba(226,106,120,.30)}50%{box-shadow:0 0 0 5px rgba(226,106,120,0)}}
 #studioSection .sp.done b{text-decoration:line-through;color:var(--mut)}
 #studioSection .chip{font-size:11px;border-radius:10px;padding:3px 9px;background:#fff;border:1px solid var(--pink-l);display:inline-flex;gap:5px;align-items:center;cursor:pointer}
-#studioSection .chip i{width:9px;height:9px;border-radius:50%;display:inline-block}
+#studioSection .chip i{width:11px;height:11px;border-radius:50%;display:inline-block;margin:0 2px}
 #studioSection .chip.sel{border-color:var(--pink);box-shadow:0 0 0 2px var(--pink-l);font-weight:600}
 #studioSection .dim{opacity:.22}
 #studioSection .cal{background:#fff;border:1px solid var(--pink-l);border-radius:16px;overflow:hidden}
@@ -148,3 +148,9 @@ html{overflow-y:scroll}
 @media (max-width:999px){
   #studioSection .dcard h3{font-size:26px;line-height:1.2}
 }
+
+/* date boxes show dd/mm/yyyy (the real input sits invisibly on top) */
+#studioSection .dwrap{position:relative;vertical-align:middle}
+#studioSection .dwrap .dtxt{display:block;border:1px solid var(--pink-l);border-radius:10px;background:#fff;color:var(--ink);white-space:nowrap;padding-right:26px !important}
+#studioSection .dwrap .dtxt::after{content:"\25BE";position:absolute;right:9px;top:50%;transform:translateY(-50%);color:var(--mut);font-size:11px}
+#studioSection .dwrap input[type=date]{position:absolute !important;inset:0;width:100% !important;height:100%;opacity:0;cursor:pointer;margin:0 !important;padding:0 !important}
