@@ -172,13 +172,13 @@ function showPanel(){
     <div style="flex:1"><div style="font-size:12px;color:var(--mut)">Estimated workload</div><div style="font-size:17px;font-weight:600">${mins(tot)}</div></div>
     <div style="flex:1"><div style="font-size:12px;color:var(--mut)">Articles to publish</div><div style="font-size:17px;font-weight:600">${pubs}</div></div>
     <div style="flex:1;min-width:120px;cursor:pointer" id="nextDue" data-i="__ID__" title="Tap to highlight it in the schedule"><div style="font-size:12px;color:var(--mut)">Next due</div>${(()=>{const td=iso(new Date());const nx=p.ms.filter(m=>!m.done).sort((a,b)=>a.date.localeCompare(b.date));const t=nx.find(m=>m.date>=td)||nx[nx.length-1];if(!t)return '<div style="font-size:17px;font-weight:600;color:var(--mut)">None</div>';const dd=diff(td,t.date);const when=dd===0?'today':dd===1?'tomorrow':dd>0?'in '+dd+' days':'overdue';nextId=t.id;return `<div style="font-size:17px;font-weight:600;color:${dd<0?'#b3261e':DUE.fg}" title="${esc(t.label)}">${fmt(t.date)}</div><div style="font-size:11px;color:var(--mut)">${when} · ${t.type==='publish'?'publish':'deadline'}</div>`})()}</div>
-    ${(()=>{const td=iso(new Date());const ms=p.ms.filter(m=>!m.done&&m.date<td);missIds=ms.map(m=>m.id);
+    ${(()=>{const td=iso(new Date());const ms=[...p.ms.filter(m=>!m.done&&m.date<td),...p.tasks.filter(t=>!t.done&&(t.end||t.date)<td).map(t=>({id:t.id,label:t.text}))];missIds=ms.map(m=>m.id);
       if(!ms.length)return `<div style="flex:1;min-width:120px" id="missed"><div style="font-size:12px;color:var(--mut)">Deadline missed</div><div style="font-size:17px;font-weight:600;color:var(--mut)">0</div></div>`;
       return `<div id="missed" class="missbox" title="Tap to highlight"><div style="font-size:12px;font-weight:700;color:#A32A22;display:flex;gap:5px;align-items:center"><span aria-hidden="true">&#9888;</span>Deadline missed</div><div style="font-size:22px;font-weight:800;color:#B3261E;line-height:1.1">${ms.length}</div><div style="font-size:11px;font-weight:600;color:#A32A22;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${ms.length>1?'overdue':esc(ms[0].label)}</div></div>`})()}
     <div style="flex:1"><div style="font-size:12px;color:var(--mut)">Status</div><div style="position:relative"><button type="button" id="stBtn" style="display:flex;gap:7px;align-items:center;background:#fff;border:1px solid var(--pink-l);border-radius:10px;padding:5px 9px;color:var(--ink);font-weight:500">${sic(p.status)}<span>${p.status}</span><span style="color:var(--mut);font-size:11px">&#9662;</span></button><div id="stMenu" style="display:none;position:absolute;right:0;top:36px;z-index:5;background:#fff;border:1px solid var(--pink-l);border-radius:12px;padding:5px;box-shadow:0 6px 18px rgba(43,30,34,.15);min-width:150px">${['Planned','In progress','Done','Paused'].map(x=>`<button type="button" class="stOpt" data-s="${x}" style="display:flex;gap:9px;align-items:center;width:100%;background:${x===p.status?'var(--pink-s)':'none'};border:0;border-radius:8px;padding:7px 9px;color:var(--ink);text-align:left">${sic(x)}${x}</button>`).join('')}</div></div></div></div>
   <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-top:8px"><span>Progress</span><b>${pr}%</b></div><div class="prog"><i style="width:${pr}%"></i></div>
   <div class="sec" style="color:var(--ink);text-transform:none;font-size:14px;letter-spacing:0;display:flex;justify-content:space-between;align-items:center">Sprint schedule<span style="display:flex;gap:4px;align-items:center">${editSp?`<button type="button" id="undo" title="Undo" aria-label="Undo" ${hist.u.length?'':'disabled'} style="background:none;border:0;font-size:17px;color:var(--pink);padding:0 5px;opacity:${hist.u.length?1:.3}">&#8630;</button><button type="button" id="redo" title="Redo" aria-label="Redo" ${hist.r.length?'':'disabled'} style="background:none;border:0;font-size:17px;color:var(--pink);padding:0 5px;opacity:${hist.r.length?1:.3}">&#8631;</button>`:''}<button type="button" id="spEd" title="${editSp?'Done':'Edit'}" aria-label="Edit schedule" style="background:${editSp?'var(--pink)':'none'};color:${editSp?'#fff':'var(--mut)'};border:0;border-radius:10px;padding:3px 9px;font-size:${editSp?'12px':'15px'}">${editSp?'Done':'&#9998;'}</button></span></div>
-  ${items.map(i=>`<div class="sp ${i.done?'done':''}"><input type="checkbox" id="ck_${i.id}" data-k="${i.k}" data-i="${i.id}" ${i.done?'checked':''}><label for="ck_${i.id}" class="lb">${tile(i)}<span class="t">${editSp&&renId===i.id?`<input class="rn" data-k="${i.k}" data-i="${i.id}" value="${esc(i.text)}" style="width:100%;padding:3px 7px">`:`<b>${esc(i.text)}</b>`}${editSp?`<span>${i.k==='m'&&i.type!=='publish'?'':tsel(i.min||0,'mn',`data-k="${i.k}" data-i="${i.id}"`)+(i.perDay?' <span style="font-size:11px">per day</span>':'')}</span><span><input type="date" class="dtm" data-k="${i.k}" data-i="${i.id}" value="${i.date}" title="${i.end?'Move the whole run to start on this day':'Change the due date'}" style="padding:2px 5px;font-size:12px;margin-top:3px"></span>`:`<span>${sub(i)}</span>`}</span></label><span style="flex:1"></span>${i.k==='m'?'<span class="due">Due</span>':''}${editSp?`<button type="button" class="pn" data-i="${i.id}" title="Rename" aria-label="Rename" style="background:none;border:0;color:var(--pink);font-size:14px;padding:0 4px">&#9998;</button>`:''}${editSp?`<button type="button" class="rm" data-k="${i.k}" data-i="${i.id}" title="Remove" aria-label="Remove">&times;</button>`:''}</div>`).join('')}
+  ${items.map(i=>`<div class="sp ${i.done?'done':''}"><input type="checkbox" id="ck_${i.id}" data-k="${i.k}" data-i="${i.id}" ${i.done?'checked':''}><label for="ck_${i.id}" class="lb">${tile(i)}<span class="t">${editSp&&renId===i.id?`<input class="rn" data-k="${i.k}" data-i="${i.id}" value="${esc(i.text)}" style="width:100%;padding:3px 7px">`:`<b>${esc(i.text)}</b>`}${editSp?`<span>${i.k==='m'&&i.type!=='publish'?'':tsel(i.min||0,'mn',`data-k="${i.k}" data-i="${i.id}"`)+(i.perDay?' <span style="font-size:11px">per day</span>':'')}</span><span><input type="date" class="dtm" data-k="${i.k}" data-i="${i.id}" value="${i.date}" title="${i.end?'First day':'Change the due date'}" style="padding:2px 5px;font-size:12px;margin-top:3px">${i.end?` &ndash; <input type="date" class="dte" data-k="${i.k}" data-i="${i.id}" value="${i.end}" title="Last day" style="padding:2px 5px;font-size:12px;margin-top:3px">`:''}</span>`:`<span>${sub(i)}</span>`}</span></label><span style="flex:1"></span>${i.k==='m'?'<span class="due">Due</span>':''}${editSp?`<button type="button" class="pn" data-i="${i.id}" title="Rename" aria-label="Rename" style="background:none;border:0;color:var(--pink);font-size:14px;padding:0 4px">&#9998;</button>`:''}${editSp?`<button type="button" class="rm" data-k="${i.k}" data-i="${i.id}" title="Remove" aria-label="Remove">&times;</button>`:''}</div>`).join('')}
   <div class="row" style="margin-top:12px">${addOpen?'':'<button type="button" class="ghost" id="addOpenBtn">+ Add a task</button>'}<button class="ghost" id="lnk">Add these to my to-do lists</button></div>
   <div class="addbox" style="${addOpen?'':'display:none'}"><div style="display:flex;justify-content:space-between;align-items:center"><div class="ttl">Add a task</div><button type="button" id="addCancel" aria-label="Close" style="background:none;border:0;color:var(--mut);font-size:18px;padding:0 4px">&times;</button></div>
     <label>What is it?</label>
@@ -200,13 +200,17 @@ function showPanel(){
   if($('nextDue'))$('nextDue').onclick=e=>{e.stopPropagation();clearHl();const c=$('detail').querySelector('input[data-i="'+nextId+'"]');if(c){const r=c.closest('.sp');r.classList.add('hl');r.scrollIntoView({behavior:'smooth',block:'center'})}};
   if($('missed'))$('missed').onclick=e=>{e.stopPropagation();clearHl();let first=null;missIds.forEach(id=>{const c=$('detail').querySelector('input[data-i="'+id+'"]');if(c){const r=c.closest('.sp');r.classList.add('hl','miss');first=first||r}});if(first)first.scrollIntoView({behavior:'smooth',block:'center'})};
   $('detail').onclick=e=>{if(!e.target.closest('#nextDue,#missed'))clearHl()};
-  $('spEd').onclick=()=>{if(!editSp){editBase=snap(p);hist={u:[],r:[]};editSp=true}else{const gone=removedSent(p,editBase),moved=movedSent(p,editBase);editSp=false;editBase=null;hist={u:[],r:[]};render();toast('Saved');gone.forEach(g=>removeLines(g.p,g.o,g.k));moved.forEach(m=>moveLines(p,m.n,[[m.o,m.k]]))}renId=null;showPanel()};
+  $('spEd').onclick=()=>{if(!editSp){editBase=snap(p);hist={u:[],r:[]};editSp=true}else{const gone=removedSent(p,editBase),moved=movedSent(p,editBase),ranged=rangeChanged(p,editBase);editSp=false;editBase=null;hist={u:[],r:[]};render();toast('Saved');gone.forEach(g=>removeLines(g.p,g.o,g.k));moved.forEach(m=>moveLines(p,m.n,[[m.o,m.k]]));ranged.forEach(o=>syncRange(p,o))}renId=null;showPanel()};
   $('detail').querySelectorAll('.pn').forEach(b=>b.onclick=e=>{e.preventDefault();renId=b.dataset.i;showPanel();const r=$('detail').querySelector('.rn');if(r){r.focus();r.select()}});
   $('detail').querySelectorAll('.mn.th').forEach(h=>h.onchange=()=>{const m=h.parentElement.querySelector('.tm');const o=(h.dataset.k==='t'?p.tasks:p.ms).find(x=>x.id===h.dataset.i);const v=(+h.value)*60+(+m.value);if(o&&v!==(o.min||0)){push(p);o.min=v}showPanel()});
   $('detail').querySelectorAll('.dtm').forEach(inp=>inp.onchange=()=>{
     const o=(inp.dataset.k==='t'?p.tasks:p.ms).find(x=>x.id===inp.dataset.i);if(!o||!inp.value||inp.value===o.date){showPanel();return}
-    push(p);const n=diff(o.date,inp.value);o.date=inp.value;if(o.end)o.end=addD(o.end,n);
+    push(p);const n=diff(o.date,inp.value);o.date=inp.value;
+    if(o.end){if(o.perDay){if(o.end<o.date)o.end=o.date}else o.end=addD(o.end,n)}
     const last=o.end||o.date;if(last>p.end)p.end=last;if(o.date<p.start)p.start=o.date;showPanel()});
+  $('detail').querySelectorAll('.dte').forEach(inp=>inp.onchange=()=>{
+    const o=p.tasks.find(x=>x.id===inp.dataset.i);if(!o||!inp.value||inp.value===o.end){showPanel();return}
+    push(p);o.end=inp.value<o.date?o.date:inp.value;if(o.end>p.end)p.end=o.end;showPanel()});
   $('detail').querySelectorAll('.mn.tm').forEach(m=>m.onchange=()=>m.parentElement.querySelector('.th').onchange())
   $('detail').querySelectorAll('.rn').forEach(r=>{const save=()=>{const v=r.value.trim();const o=(r.dataset.k==='t'?p.tasks:p.ms).find(x=>x.id===r.dataset.i);if(v&&o&&v!==(r.dataset.k==='t'?o.text:o.label)){push(p);if(r.dataset.k==='t')o.text=v;else o.label=v}renId=null;showPanel()};r.onkeydown=e=>{if(e.key==='Enter')save();if(e.key==='Escape'){renId=null;showPanel()}};r.onblur=save});
   $('detail').querySelectorAll('.rm').forEach(b=>b.onclick=e=>{e.preventDefault();push(p);const l=b.dataset.k==='t'?'tasks':'ms';p[l]=p[l].filter(x=>x.id!==b.dataset.i);showPanel()});
@@ -304,11 +308,11 @@ async function pushTick(p,o,k){
   }catch(err){toast('Could not update your to-do list for that tick.')}
   syncing=false;
 }
-async function removeLines(p,o,k){
+async function removeLines(p,o,k,only){
   if(!o.sent||!ready())return;
   syncing=true;
   try{
-    for(const key of (o.keys||[])){
+    for(const key of (only||o.keys||[])){
       const date=actual(o,key),dl=await dayList(date,false);if(!dl)continue;
       const idx=dl.list.findIndex(lineMatch(p,k,o,key));if(idx<0)continue;
       const line=dl.list[idx];
@@ -343,7 +347,36 @@ function movedSent(p,base){
   if(!base)return[];
   const b=JSON.parse(base),out=[];
   const chk=(list,k)=>list.forEach(o=>{if(!o.sent)return;const old=(k==='t'?b.t:b.m).find(x=>x.id===o.id);if(old&&old.date!==o.date)out.push({o,k,n:diff(old.date,o.date)})});
-  chk(p.tasks,'t');chk(p.ms,'m');return out;
+  chk(p.tasks,'t');chk(p.ms,'m');return out.filter(m=>!(m.o.perDay&&m.o.end));
+}
+function rangeChanged(p,base){
+  if(!base)return[];
+  const b=JSON.parse(base);
+  return p.tasks.filter(o=>o.sent&&o.perDay&&o.end&&b.t.some(x=>x.id===o.id&&(x.date!==o.date||x.end!==o.end)));
+}
+// a daily task got a new first or last day: drop the lines outside it, add the new days
+async function syncRange(p,o){
+  if(!ready())return;
+  syncing=true;
+  try{
+    const td=iso(new Date()),want=new Set();
+    for(let d=o.date;d<=o.end;d=addD(d,1))want.add(d);
+    const drop=(o.keys||[]).filter(k=>!want.has(actual(o,k)));
+    await removeLines(p,o,'t',drop);syncing=true;
+    o.keys=(o.keys||[]).filter(k=>!drop.includes(k));
+    drop.forEach(k=>{if(o.moves)delete o.moves[k];if(o.ticks)delete o.ticks[k]});
+    const have=new Set((o.keys||[]).map(k=>actual(o,k)));
+    for(const d of want){
+      if(have.has(d)||d<td)continue;
+      const dl=await dayList(d,true);
+      dl.list.push({text:p.name+': '+o.text,done:false,studio:{p:p.id,k:'t',i:o.id,d}});
+      await dl.save();o.keys=o.keys||[];o.keys.push(d);
+    }
+    o.skipped=0;
+    o.done=Object.keys(o.ticks||{}).length>=rangeNeed(o);
+    if(typeof refreshSavedDays==='function')await refreshSavedDays();
+  }catch(err){toast('Could not update every day in your to-do lists.')}
+  syncing=false;schedSave();render();
 }
 function removedSent(p,base){
   if(!base)return[];
