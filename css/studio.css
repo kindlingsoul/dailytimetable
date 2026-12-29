@@ -121,8 +121,8 @@
    The lines under the title are hidden but keep their room, so the switch bar and
    everything under it stays at the same height when you change tabs, and the Tracker
    uses the same width as the Timetable. */
-.sheet.in-studio header .subtitle,.sheet.in-studio #dayWeatherHoliday{visibility:hidden}
-.sheet.in-tracker header .subtitle{display:block !important;visibility:hidden}
+.sheet.in-studio header .subtitle:not(#stuSub),.sheet.in-studio #dayWeatherHoliday{visibility:hidden}
+.sheet.in-tracker header .subtitle:not(#stuSub){display:block !important;visibility:hidden}
 .sheet.in-tracker #dayWeatherHoliday:not([style*="none"]){display:block !important;visibility:hidden}
 @media (min-width:1000px){.sheet.in-tracker{max-width:min(96vw,2200px)}}
 
@@ -149,3 +149,8 @@ html{overflow-y:scroll}
   #studioSection .dcard h3{font-size:26px;line-height:1.2}
 }
 
+
+/* Calendar name under the page title: takes the place of the timetable's time line while Studio is open */
+#stuSub{display:none}
+.sheet.in-studio #stuSub{display:block}
+.sheet.in-studio header .subtitle:not(#stuSub){display:none !important}
