@@ -475,6 +475,7 @@
   // Called by index.html when a to-do is ticked or unticked.
   async function onTaskToggle(dateStr, item) {
     if (!currentUid || !item || !item.id) return;
+    if (item.studio && window.Studio) Studio.todoToggled(dateStr, item); // Studio project line: tick it there too
     tasksForDate.date = null; // the Tasks page re-reads the to-do list
     try {
       // Same ledger id whether ticked here or from the goal's step, so it only ever pays once.
@@ -485,6 +486,7 @@
   }
   // Called by index.html when a to-do is removed: a ticked one gives its coins back.
   async function onTaskRemoved(dateStr, item) {
+    if (item && item.studio && window.Studio) Studio.todoRemoved(dateStr, item); // Studio project line: offer to remove it there too
     if (!currentUid || !item || !item.id) return;
     tasksForDate.date = null;
     try {
@@ -1489,12 +1491,22 @@
   });
   function showView(which) {
     const day = $('dayViewSection'), week = $('weekViewSection'), trk = $('trackerSection');
+    const stu = $('studioSection');
     document.querySelectorAll('#viewSwitch button').forEach(b => b.setAttribute('aria-selected', b.dataset.view === which ? 'true' : 'false'));
     inTracker = which === 'tracker';
     $('sheetRoot').classList.toggle('in-tracker', inTracker);
-    if (inTracker) stampToday(); else if (typeof updateDateDisplay === 'function') updateDateDisplay();
-    if (which === 'tracker') {
-      lastTimetableView = week.style.display !== 'none' ? 'week' : 'day';
+    $('sheetRoot').classList.toggle('in-studio', which === 'studio');
+    if (stu && which !== 'studio') stu.style.display = 'none';
+    if (inTracker) stampToday(); else if (which !== 'studio' && typeof updateDateDisplay === 'function') updateDateDisplay();
+    if (which === 'studio' && stu) {
+      // Studio page (js/studio.js): hide the timetable and the tracker, show Studio
+      if (day.style.display !== 'none' || week.style.display !== 'none') lastTimetableView = week.style.display !== 'none' ? 'week' : 'day';
+      day.style.display = 'none'; week.style.display = 'none'; trk.style.display = 'none';
+      $('mainTitle').textContent = 'Studio';
+      stu.style.display = 'block';
+      if (window.Studio) Studio.open();
+    } else if (which === 'tracker') {
+      if (day.style.display !== 'none' || week.style.display !== 'none') lastTimetableView = week.style.display !== 'none' ? 'week' : 'day';
       day.style.display = 'none'; week.style.display = 'none';
       trk.style.display = 'block';
       $('mainTitle').textContent = 'Habit Tracker';
