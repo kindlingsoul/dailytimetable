@@ -222,7 +222,7 @@ function showPanel(){
   $('detail').querySelectorAll('.rm').forEach(b=>b.onclick=e=>{e.preventDefault();push(p);const l=b.dataset.k==='t'?'tasks':'ms';p[l]=p[l].filter(x=>x.id!==b.dataset.i);showPanel()});
   if($('addOpenBtn'))$('addOpenBtn').onclick=()=>{addOpen=true;showPanel();$('nt').focus()};
   const tyv=()=>$('detail').querySelector('input[name=ty]:checked').value;
-  $('detail').querySelectorAll('input[name=ty]').forEach(r=>r.onchange=()=>{const t=tyv(),one=t!=='task';$('nl').textContent=t==='publish'?'Which article is being published?':t==='deadline'?'What is due?':'What needs doing?';$('ne').parentElement.style.display=one?'none':'';$('npd').parentElement.style.display=one?'none':'';$('nd').previousElementSibling.textContent=one?'Due on':'On (or from)'});
+  $('detail').querySelectorAll('input[name=ty]').forEach(r=>r.onchange=()=>{const t=tyv(),one=t!=='task';$('nl').textContent=t==='publish'?'Which article is being published?':t==='deadline'?'What is due?':'What needs doing?';$('ne').closest('div').style.display=one?'none':'';$('npd').parentElement.style.display=one?'none':'';$('nd').closest('div').querySelector('label').textContent=one?'Due on':'On (or from)'});
   $('addCancel').onclick=()=>{addOpen=false;showPanel()};
   $('addT').onclick=()=>{const t=$('nt').value.trim();if(!t){toast('Type what needs doing');$('nt').focus();return}const d=$('nd').value||p.start;let e=$('ne').value;if(e&&e<=d)e='';const mn=(+$('detail').querySelector('.na.th').value)*60+(+$('detail').querySelector('.na.tm').value);const ty=$('detail').querySelector('input[name=ty]:checked').value;if(ty!=='task'){p.ms.push({id:nid('m'),date:d,label:t,short:t.split(' ').slice(0,2).join(' '),type:ty,min:mn,done:false});if(d>p.end)p.end=d;if(d<p.start)p.start=d;addOpen=false;render();showPanel();toast(ty==='publish'?'Publish day added':'Deadline added');return}const o={id:nid('t'),text:t,date:d,min:mn,done:false};if(e){o.end=e;o.perDay=$('npd').checked}p.tasks.push(o);const last=e||d;if(last>p.end)p.end=last;if(d<p.start)p.start=d;addOpen=false;render();showPanel();toast('Task added')};
   $('lnk').onclick=()=>todoDialog(p);
@@ -684,34 +684,8 @@ function build() {
   $('dow').innerHTML = DOW.map((d) => `<div>${d}</div>`).join('');
   $('stKey').innerHTML = ['Planned', 'In progress', 'Done', 'Paused'].map((x) => sic(x) + ' ' + x).join(' &nbsp; ');
   wire();
-  dateEvents();
 }
 
-// ---------- dates always read dd/mm/yyyy ----------
-// The browser draws <input type="date"> in the phone's own language (often mm/dd/yyyy).
-// Each date box is wrapped: the visible text is dd/mm/yyyy, the real input sits invisibly on top
-// and still opens the calendar picker. Its value stays yyyy-mm-dd for everything else.
-const dmy=v=>v?v.slice(8,10)+'/'+v.slice(5,7)+'/'+v.slice(0,4):'dd/mm/yyyy';
-function wrapDates(){
-  if(!root)return;
-  root.querySelectorAll('input[type=date]').forEach(inp=>{
-    if(inp.parentNode.classList&&inp.parentNode.classList.contains('dwrap'))return;
-    const cs=getComputedStyle(inp);
-    const w=document.createElement('span');w.className='dwrap';
-    const block=inp.style.width==='100%'||!!inp.closest('.form,.two');
-    w.style.display=block?'block':'inline-block';
-    const t=document.createElement('span');t.className='dtxt';
-    t.style.fontSize=cs.fontSize;t.style.padding=cs.padding;
-    t.textContent=dmy(inp.value);
-    inp.parentNode.insertBefore(w,inp);w.appendChild(t);w.appendChild(inp);
-  });
-}
-function dateEvents(){
-  const upd=e=>{const i=e.target;if(i&&i.type==='date'&&i.parentNode&&i.parentNode.classList.contains('dwrap'))i.parentNode.firstChild.textContent=dmy(i.value)};
-  root.addEventListener('input',upd);root.addEventListener('change',upd);
-  root.addEventListener('click',e=>{const i=e.target;if(i&&i.type==='date'&&i.showPicker){try{i.showPicker()}catch(err){}}});
-  new MutationObserver(wrapDates).observe(root,{childList:true,subtree:true});
-}
 let built = false, listening = false;
 function open() {
   if (!built) { build(); built = true; }

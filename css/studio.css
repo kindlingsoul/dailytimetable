@@ -149,8 +149,3 @@ html{overflow-y:scroll}
   #studioSection .dcard h3{font-size:26px;line-height:1.2}
 }
 
-/* date boxes show dd/mm/yyyy (the real input sits invisibly on top) */
-#studioSection .dwrap{position:relative;vertical-align:middle}
-#studioSection .dwrap .dtxt{display:block;border:1px solid var(--pink-l);border-radius:10px;background:#fff;color:var(--ink);white-space:nowrap;padding-right:26px !important}
-#studioSection .dwrap .dtxt::after{content:"\25BE";position:absolute;right:9px;top:50%;transform:translateY(-50%);color:var(--mut);font-size:11px}
-#studioSection .dwrap input[type=date]{position:absolute !important;inset:0;width:100% !important;height:100%;opacity:0;cursor:pointer;margin:0 !important;padding:0 !important}

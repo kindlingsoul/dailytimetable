@@ -1,0 +1,9 @@
+/* dates.css - goes with js/dates-dmy.js: date boxes show dd/mm/yyyy */
+.dmy-wrap{ position:relative; box-sizing:border-box; max-width:100%; }
+.dmy-wrap > input[type="date"]{
+  width:100% !important; margin:0 !important; box-sizing:border-box;
+  color:transparent !important; -webkit-text-fill-color:transparent !important; caret-color:transparent;
+  cursor:pointer;
+}
+.dmy-wrap > input[type="date"]::-webkit-datetime-edit{ color:transparent; }
+.dmy-txt{ position:absolute; top:50%; transform:translateY(-50%); pointer-events:none; white-space:nowrap; line-height:1.2; }
