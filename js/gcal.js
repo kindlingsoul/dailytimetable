@@ -23,6 +23,9 @@
   let cfg = { accounts: [], map: {} }; // accounts: [{email,on}], map: {GoogleColourName: categoryName}
   let cache = {};      // 'email|YYYY-MM' -> [day entries]
   let inflight = {};
+  let tried = {};      // when we last tried each month (so we never hammer Google)
+  let stamp = {};      // when each month was last fetched OK
+  const pendingTok = {};
   let needReconnect = false;
   let lastSync = '';
 
@@ -70,7 +73,7 @@
   function askGoogle(email, prompt) {
     if (!CLIENT_ID) return Promise.reject(new Error('setup'));
     return loadGis().then(() => new Promise((res, rej) => {
-      const timer = setTimeout(() => rej(new Error('timeout')), 25000);
+      const timer = setTimeout(() => rej(new Error('timeout')), prompt === 'none' ? 8000 : 25000);
       const cfgTc = { client_id: CLIENT_ID, scope: SCOPE, prompt,
         callback: r => { clearTimeout(timer); r.error ? rej(new Error(r.error)) : res(r); },
         error_callback: e => { clearTimeout(timer); rej(new Error((e && e.type) || 'blocked')); } };
@@ -79,12 +82,14 @@
     }));
   }
   // interactive = true when the person just tapped something (a popup is allowed)
-  async function tokenFor(email, interactive) {
+  function tokenFor(email, interactive) {
     const s = savedTokens()[email];
-    if (s && s.exp - 60000 > Date.now()) return s.t;
-    const r = await askGoogle(email, interactive ? '' : 'none');
-    putToken(email, r.access_token, Number(r.expires_in));
-    return r.access_token;
+    if (s && s.exp - 60000 > Date.now()) return Promise.resolve(s.t);
+    const k = email + (interactive ? 'i' : 's');
+    if (pendingTok[k]) return pendingTok[k];
+    pendingTok[k] = askGoogle(email, interactive ? '' : 'none').then(r => { putToken(email, r.access_token, Number(r.expires_in)); return r.access_token; })
+      .finally(() => { delete pendingTok[k]; });
+    return pendingTok[k];
   }
   async function api(email, path) {
     const t = await tokenFor(email, false);
@@ -102,11 +107,13 @@
     if (item.status === 'cancelled' || !item.start) return out;
     const base = { id: item.id, title: item.summary || '(no title)', note: item.description || '', where: item.location || '', colorId: item.colorId || '', link: item.htmlLink || '', join: joinLink(item) };
     if (item.start.date) { // all-day (end date is exclusive)
-      for (let d = item.start.date; d < (item.end && item.end.date || addDays(item.start.date, 1)); d = addDays(d, 1)) out.push(Object.assign({ date: d, allDay: true, s: 0, e: 0 }, base));
+      let guard = 0;
+      for (let d = item.start.date; d < (item.end && item.end.date || addDays(item.start.date, 1)) && guard++ < 62; d = addDays(d, 1)) out.push(Object.assign({ date: d, allDay: true, s: 0, e: 0 }, base));
       return out;
     }
     const s = new Date(item.start.dateTime), e = new Date(item.end.dateTime);
-    for (let day = new Date(s.getFullYear(), s.getMonth(), s.getDate()); day < e; day.setDate(day.getDate() + 1)) {
+    let guard = 0;
+    for (let day = new Date(s.getFullYear(), s.getMonth(), s.getDate()); day < e && guard++ < 62; day.setDate(day.getDate() + 1)) {
       const ds = ymd(day), dayStart = new Date(day), dayEnd = new Date(day); dayEnd.setDate(dayEnd.getDate() + 1);
       const a = Math.max(s, dayStart), b = Math.min(e, dayEnd);
       out.push(Object.assign({ date: ds, allDay: false, s: Math.round((a - dayStart) / 60000), e: Math.round((b - dayStart) / 60000), realS: s, realE: e }, base));
@@ -120,31 +127,47 @@
     const m = ((item.location || '') + ' ' + (item.description || '')).match(/https?:\/\/(?:[\w-]+\.)?(?:zoom\.us|teams\.microsoft\.com|teams\.live\.com|meet\.google\.com)\/[^\s"'<>)]+/i);
     return m ? m[0] : '';
   }
-  async function fetchMonth(email, ym) {
+  async function fetchMonth(email, ym, force) {
     const key = email + '|' + ym;
-    if (cache[key] || inflight[key]) return;
-    inflight[key] = true;
+    if (inflight[key]) return false;
+    if (!force && tried[key] && Date.now() - tried[key] < 5 * 60000) return false;
+    tried[key] = Date.now(); inflight[key] = true;
     try {
       const y = Number(ym.slice(0, 4)), mo = Number(ym.slice(5, 7)) - 1;
       const q = new URLSearchParams({ singleEvents: 'true', orderBy: 'startTime', maxResults: '250',
         timeMin: new Date(y, mo, 1).toISOString(), timeMax: new Date(y, mo + 1, 1).toISOString(),
         fields: 'items(id,summary,description,location,start,end,colorId,hangoutLink,htmlLink,status,conferenceData/entryPoints)' });
       const data = await api(email, 'calendars/primary/events?' + q);
-      cache[key] = (data.items || []).flatMap(normalise);
-      needReconnect = false;
+      cache[key] = (data.items || []).flatMap(normalise); stamp[key] = Date.now();
+      persist(); needReconnect = false;
+      return true;
     } catch (e) {
-      if (e.message === 'auth' || e.message === 'timeout' || /blocked|popup|interaction|immediate|access_denied/i.test(e.message)) needReconnect = true;
+      if (e.message === 'auth' || e.message === 'timeout' || /blocked|popup|interaction|immediate|access_denied|login_required/i.test(e.message)) needReconnect = true;
       else msg(e.message);
+      return false;
     } finally { delete inflight[key]; }
   }
+  // remember the last events on this device, so they show instantly next time you open the app
+  const lsKey = () => 'gcalCache:' + (typeof currentUid !== 'undefined' ? currentUid : '');
+  function restore() {
+    try { const o = JSON.parse(localStorage.getItem(lsKey()) || '{}'); Object.keys(o).forEach(k => { if (Date.now() - o[k].at < 14 * 864e5) { cache[k] = o[k].items; stamp[k] = o[k].at; } }); } catch (e) {}
+  }
+  function persist() {
+    try { const o = {}; Object.keys(cache).sort().slice(-8).forEach(k => { o[k] = { at: stamp[k] || Date.now(), items: cache[k] }; }); localStorage.setItem(lsKey(), JSON.stringify(o)); } catch (e) {}
+  }
   const onAccounts = () => cfg.accounts.filter(a => a.on);
-  async function ensureMonths(dates) {
+  async function ensureMonths(dates, force) {
     const yms = [...new Set(dates.map(d => d.slice(0, 7)))];
     const jobs = [];
-    onAccounts().forEach(a => yms.forEach(ym => { if (!cache[a.email + '|' + ym]) jobs.push(fetchMonth(a.email, ym)); }));
+    onAccounts().forEach(a => yms.forEach(ym => jobs.push(fetchMonth(a.email, ym, force))));
     if (!jobs.length) return;
-    await Promise.all(jobs);
-    paintDay(); paintWeek(); paintBar();
+    const done = await Promise.all(jobs);
+    if (done.some(Boolean)) { paintDay(); paintWeek(); }
+    paintBar();
+  }
+  function neighbours(ds) { // load the months either side quietly, so flipping to them is instant
+    const d = new Date(ds + 'T00:00:00');
+    return [new Date(d.getFullYear(), d.getMonth() - 1, 1), new Date(d.getFullYear(), d.getMonth() + 1, 1)].map(x => ymd(x));
   }
   function visibleDates() {
     const ds = [selectedDate()];
@@ -296,11 +319,12 @@
   async function syncNow() {
     if (!onAccounts().length) { msg('Tick an email first.'); return; }
     msg('Syncing\u2026');
-    cache = {}; inflight = {};
+    tried = {};
     try { for (const a of onAccounts()) { dropToken(a.email); await tokenFor(a.email, true); } }
     catch (e) { msg(e.message === 'setup' ? 'Google setup is not finished yet.' : 'Google did not connect: ' + e.message); needReconnect = true; paintBar(); return; }
     needReconnect = false;
-    await ensureMonths(visibleDates());
+    await ensureMonths(visibleDates(), true);
+    ensureMonths(neighbours(selectedDate()), true);
     lastSync = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
     msg(needReconnect ? 'Could not reach Google.' : 'Synced at ' + lastSync + '.');
     paintDay(); paintWeek(); paintBar();
@@ -309,7 +333,7 @@
     if (!onAccounts().length) return;
     for (const a of onAccounts()) { try { await tokenFor(a.email, false); } catch (e) { needReconnect = true; } }
     paintBar();
-    if (!needReconnect) await ensureMonths(visibleDates());
+    if (!needReconnect) { await ensureMonths(visibleDates()); ensureMonths(neighbours(selectedDate())); }
   }
 
   /* ---------- Settings: General > Calendar controls ---------- */
@@ -349,7 +373,7 @@
         let a = cfg.accounts.find(x => x.email === email);
         if (!a) { a = { email, on: true }; cfg.accounts.push(a); } else a.on = true;
         await saveCfg(); drawAccounts(); $('gcalAccts').style.display = 'block'; $('gcalGArrow').textContent = '\u2304';
-        cache = {}; needReconnect = false; await ensureMonths(visibleDates()); paintDay(); paintWeek();
+        cache = {}; tried = {}; needReconnect = false; await ensureMonths(visibleDates(), true); paintDay(); paintWeek();
         msg('Added ' + email + '.');
       } catch (e) { msg(e.message === 'setup' ? 'Google setup is not finished yet (see the steps Claude gave you).' : 'Could not add: ' + e.message); }
     });
@@ -357,7 +381,7 @@
       const cb = e.target.closest('input[type=checkbox]'); if (!cb) return;
       const a = cfg.accounts[Number(cb.dataset.i)]; if (!a) return;
       if (cb.checked) {
-        try { await tokenFor(a.email, true); a.on = true; needReconnect = false; await saveCfg(); await ensureMonths(visibleDates()); msg(a.email + ' is on.'); }
+        try { await tokenFor(a.email, true); a.on = true; needReconnect = false; await saveCfg(); await ensureMonths(visibleDates(), true); msg(a.email + ' is on.'); }
         catch (err) { cb.checked = false; a.on = false; msg(err.message === 'setup' ? 'Google setup is not finished yet.' : 'Google did not connect: ' + err.message); }
       } else { a.on = false; await saveCfg(); msg(a.email + ' is off.'); }
       paintDay(); paintWeek(); paintBar();
@@ -424,7 +448,7 @@
   const _renderWeekView = renderWeekView;
   window.renderWeekView = renderWeekView = async function () { const r = await _renderWeekView.apply(this, arguments); paintWeek(); return r; };
   const _init = init;
-  window.init = init = async function () { await _init.apply(this, arguments); cache = {}; inflight = {}; needReconnect = false; await loadCfg(); drawAccounts(); paintDay(); paintWeek(); quietStart(); };
-  $('signOutBtn').addEventListener('click', () => { try { sessionStorage.removeItem('gcalTok'); } catch (e) {} cache = {}; cfg = { accounts: [], map: {} }; });
+  window.init = init = async function () { await _init.apply(this, arguments); cache = {}; stamp = {}; tried = {}; inflight = {}; needReconnect = false; await loadCfg(); restore(); drawAccounts(); paintDay(); paintWeek(); quietStart(); };
+  $('signOutBtn').addEventListener('click', () => { try { sessionStorage.removeItem('gcalTok'); localStorage.removeItem(lsKey()); } catch (e) {} cache = {}; cfg = { accounts: [], map: {} }; });
   bindSettings();
 })();
