@@ -1,0 +1,68 @@
+/* GOOGLE CALENDAR (view only) - js/gcal.js. Uses the app's own colours. */
+
+/* ---- events in the Day view ---- */
+.gcal-layer{ position:absolute; left:0; right:0; top:0; bottom:0; pointer-events:none; z-index:12; }
+.gcal-item{
+  position:absolute; pointer-events:auto; cursor:pointer; overflow:hidden; box-sizing:border-box;
+  border:1.5px dashed #C9A24A; border-radius:7px; padding:3px 6px; font-size:11.5px; line-height:1.25; color:#5e4510;
+  background:repeating-linear-gradient(135deg, rgba(255,248,230,.93) 0 7px, rgba(251,235,200,.93) 7px 14px);
+  user-select:none; touch-action:manipulation;
+}
+.gcal-item b{ display:block; font-weight:700; }
+.gcal-item small{ display:block; font-size:10px; color:#8A6410; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.gcal-tag{ float:right; font-size:8.5px; font-weight:700; background:#fff; border:1px solid #E5CE92; border-radius:6px; padding:0 4px; color:#8A6410; margin-left:4px; }
+.gcal-item.gcal-cat{
+  border-color:var(--gc); border-left:5px solid var(--gc); color:var(--ink);
+  background:repeating-linear-gradient(135deg, color-mix(in srgb, var(--gc) 28%, #fff) 0 7px, color-mix(in srgb, var(--gc) 16%, #fff) 7px 14px);
+}
+.gcal-item.gcal-cat small{ color:var(--muted); }
+.gcal-allday{ display:flex; flex-wrap:wrap; gap:6px; margin:0 0 8px; }
+.gcal-chip{ position:static; width:auto; padding:3px 9px; border-radius:14px; font-size:12px; }
+.gcal-chip .gcal-tag{ float:none; margin:0 4px 0 0; }
+
+/* ---- Week view (read only) ---- */
+.gcal-item.gcal-wk{ z-index:7; left:auto; padding:1px 3px; border-width:1px; border-radius:3px; font-size:9px; }
+.gcal-item.gcal-wk.gcal-cat{ border-left-width:3px; }
+.gcal-item.gcal-wk b{ font-weight:600; }
+.gcal-item.gcal-chip{ position:static; }
+
+/* ---- reconnect pill ---- */
+.gcal-bar{ display:flex; align-items:center; gap:10px; font-size:12px; background:var(--accent-soft); border:1px solid var(--line); border-radius:10px; padding:6px 10px; margin:0 0 8px; color:var(--accent); }
+.gcal-bar button{ padding:4px 10px; font-size:12px; }
+.gcal-a{ text-decoration:none; display:inline-block; }
+
+/* ---- Settings > General > Calendar controls ---- */
+.gcal-head{ display:flex; align-items:center; justify-content:flex-start; gap:6px; width:100%; background:transparent; border:0; padding:6px 0; margin:2px 0 4px;
+  font-family:'IBM Plex Mono',monospace; font-size:10.5px; font-weight:600; letter-spacing:.06em; color:var(--muted); text-transform:none; cursor:pointer; }
+.gcal-arrow{ font-family:'IBM Plex Mono',monospace; color:var(--accent); font-size:14px; }
+.gcal-btns{ display:flex; gap:8px; margin:4px 0 10px; }
+.gcal-btns button{ flex:1; padding:7px 8px; font-size:12.5px; }
+.gcal-types{ display:flex; align-items:center; gap:5px; font-family:'IBM Plex Mono',monospace; font-size:10.5px; color:var(--muted); margin-bottom:5px; }
+.gcal-info{ position:relative; width:12px; height:12px; border-radius:50%; border:1px solid var(--muted); font-size:8px; font-style:italic; font-weight:700; display:inline-flex; align-items:center; justify-content:center; cursor:help; outline:none; }
+.gcal-tip{ display:none; position:absolute; left:-8px; bottom:150%; width:210px; background:var(--ink); color:#fff; font-style:normal; font-weight:500; font-size:11px; line-height:1.4; padding:8px 10px; border-radius:8px; z-index:50; text-transform:none; letter-spacing:0; }
+.gcal-info:hover .gcal-tip, .gcal-info:focus .gcal-tip{ display:block; }
+.gcal-list{ border:1px solid var(--line); border-radius:2px; background:var(--paper); }
+.gcal-row{ display:flex; align-items:center; gap:8px; width:100%; box-sizing:border-box; padding:8px 10px; font-family:'Inter',sans-serif; font-size:13px; font-weight:600; color:var(--ink); background:transparent; border:0; border-top:1px solid var(--line); border-radius:0; text-transform:none; letter-spacing:normal; text-align:left; cursor:pointer; }
+.gcal-list > .gcal-row:first-child{ border-top:0; }
+.gcal-row .gcal-gn, .gcal-em{ flex:1; min-width:0; }
+.gcal-acct{ padding-left:30px; font-weight:500; background:#fff; }
+.gcal-acct input{ width:16px; height:16px; accent-color:var(--stamp); flex:none; }
+.gcal-em{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.gcal-x{ background:transparent; border:0; color:var(--muted); font-size:16px; line-height:1; padding:0 4px; cursor:pointer; }
+.gcal-logo{ width:16px; height:16px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:9px; font-weight:800; color:#fff; background:#4285f4; flex:none; }
+.gcal-logo.o{ background:#bbb; }
+.gcal-dim{ cursor:default; color:#a89aa0; }
+.gcal-dim small{ font-weight:500; font-size:11px; }
+.gcal-empty{ padding:8px 10px 8px 30px; font-size:12px; color:var(--muted); border-top:1px solid var(--line); background:#fff; }
+
+/* ---- Google colour matching list + category form swatches ---- */
+.gcal-colour-list{ list-style:none; margin:0; padding:0; }
+.gcal-clr{ display:flex; align-items:center; gap:10px; padding:7px 0; border-bottom:1px solid var(--line); font-size:13px; }
+.gcal-dot{ width:18px; height:18px; border-radius:50%; flex:none; }
+.gcal-cn{ flex:1; font-weight:600; }
+.gcal-chip-c{ width:14px; height:14px; border-radius:4px; flex:none; }
+.gcal-clr select{ font:inherit; font-size:13px; padding:5px; border:1px solid var(--line); border-radius:4px; background:#fff; max-width:42%; }
+.gcal-swrow{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.gcal-sw{ width:28px; height:28px; border-radius:50%; border:2px solid #fff; box-shadow:0 0 0 1.5px var(--line); padding:0; cursor:pointer; }
+.gcal-sw.none{ width:auto; border-radius:14px; padding:0 9px; background:#fff; color:var(--muted); font-size:11px; }
+.gcal-sw.on{ box-shadow:0 0 0 2.5px var(--ink); }
