@@ -115,10 +115,54 @@
       chip.style.color = darkText(s.color);
       chip.textContent = s.label + (r.skipped ? ' \u00B7 off' : '');
       chip.title = 'Edit this shade';
+      chip.dataset.top = top; chip.dataset.ht = ht;
       chip.addEventListener('click', e => { e.stopPropagation(); openEditor(s.id, ds); });
       chipLayer.appendChild(chip);
     });
+    placeChips();
   }
+
+  /* ---------- shade names slide to the nearest free spot (not on top of a block) ---------- */
+  function freeSpot(top, ht, h, spans) {
+    const gap = 6, lo = top + 2, hi = top + ht - h - 2;
+    const cand = [lo].concat(spans.map(b => b[1] + gap)).sort((a, b) => a - b);
+    for (const y of cand) {
+      if (y < lo || y > hi) continue;
+      if (!spans.some(b => y < b[1] + gap && y + h + gap > b[0])) return y;
+    }
+    return lo;                                   // completely covered: stay at the top
+  }
+  function spansIn(root, sel) {
+    return [...root.querySelectorAll(sel)].map(el => [parseFloat(el.style.top) || 0, (parseFloat(el.style.top) || 0) + (parseFloat(el.style.height) || el.offsetHeight || 0)]).filter(b => b[1] > b[0]);
+  }
+  function placeChips() {
+    if (!chipLayer || !calendarGrid) return;
+    const spans = spansIn(calendarGrid, '.event-block, .gcal-item');
+    chipLayer.querySelectorAll('.shd-chip').forEach(c => {
+      const top = parseFloat(c.dataset.top), ht = parseFloat(c.dataset.ht);
+      if (isNaN(top)) return;
+      const h = c.offsetHeight || 22;
+      const y = freeSpot(top, ht, h, spans);
+      if (String(y + 'px') !== c.style.top) c.style.top = y + 'px';
+    });
+  }
+  function placeWeekLabels() {
+    document.querySelectorAll('#weekGrid .week-day-col').forEach(col => {
+      const spans = spansIn(col, '.week-event-block');
+      col.querySelectorAll('.shd-wbg').forEach(bg => {
+        const lab = bg.querySelector('.shd-wlab'); if (!lab) return;
+        const top = parseFloat(bg.style.top) || 0, ht = parseFloat(bg.style.height) || 0;
+        const h = lab.offsetHeight || 12;
+        const y = freeSpot(top, ht, h, spans);
+        lab.style.top = Math.max(1, y - top) + 'px';
+      });
+    });
+  }
+  let placeT = null;
+  const queuePlace = () => { clearTimeout(placeT); placeT = setTimeout(() => { placeChips(); placeWeekLabels(); }, 80); };
+  new MutationObserver(muts => {
+    if (muts.some(m => !(m.target.closest && m.target.closest('.shd-layer, .shd-wbg')))) queuePlace();
+  }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
 
   /* ---------- tap model: 1 tap selects, double tap adds / edits ---------- */
   let selected = null; // {date, type:'blk', id} | {date, type:'slot', start}
@@ -230,6 +274,7 @@
         col.insertBefore(el, col.firstChild); // behind the blocks
       }
     });
+    placeWeekLabels();
   }
 
   /* ---------- hook into timetable.js (no edits to that file) ---------- */
