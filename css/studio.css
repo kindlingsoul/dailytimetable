@@ -137,3 +137,14 @@
 #studioSection .dcard{max-width:none;margin:0;padding:18px 18px 40px}
 /* always keep the page scrollbar, so the page does not shift sideways between tabs */
 html{overflow-y:scroll}
+
+/* ---- PC view: the details card is a bit bigger so it is easier to read (29 Dec) ---- */
+@media (min-width:1000px){
+  #studioSection .dcard{zoom:1.25}
+  #studioSection .dcard h3{font-size:24px}
+}
+
+/* ---- Phone: only the project name is bigger, the numbers row stays as it was (29 Dec) ---- */
+@media (max-width:999px){
+  #studioSection .dcard h3{font-size:26px;line-height:1.2}
+}
