@@ -948,7 +948,7 @@ function build() {
   <div id="stuBody">
   <div class="top">
     <div class="nav" id="navBox"><button class="icon" id="prev" aria-label="Previous month">&#8249;</button><h2 id="title"></h2><button class="icon" id="next" aria-label="Next month">&#8250;</button><button class="ghost" id="todayBtn">This month</button></div>
-    <div class="rt"><span class="sw" id="vsw"><button type="button" class="on" data-m="cal" title="Calendar">&#128197;<span class="lb2"> Calendar</span></button><button type="button" data-m="top" title="Topics">&#128161;<span class="lb2"> Topics</span> <small id="tcnt"></small></button></span>
+    <div class="rt"><span class="sw" id="vsw"><button type="button" class="on" data-m="cal" title="Calendar">&#128197;<span class="lb2"> Calendar</span></button><button type="button" data-m="top" title="Inspo">&#128161;<span class="lb2"> Inspo</span> <small id="tcnt"></small></button></span>
     <button class="btn" id="newBtn">+ New project</button></div>
   </div>
   <div id="calPart">
