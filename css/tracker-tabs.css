@@ -89,3 +89,8 @@
 
 /* Money card: the thin progress bar must not stretch tall inside a column card (30 Dec) */
 .trk-card > .trk-bar{ flex:none; height:10px; }
+
+/* Money card: "left" and "added to savings" each in a small white card (30 Dec) */
+.mny-tiles{ gap:8px; text-align:left; }
+.mny-tiles > div{ background:#fff; border:1px solid var(--trk-pink-line); border-radius:12px; padding:8px 10px; }
+.mny-tiles b{ font-size:18px; }
