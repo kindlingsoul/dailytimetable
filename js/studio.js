@@ -47,6 +47,14 @@ let view={y:new Date().getFullYear(),m:new Date().getMonth()},focus=null,openId=
 let root=null;
 const $=id=>root.querySelector('#'+id);
 const progress=p=>{const a=p.tasks.length+p.ms.length;if(!a)return 0;return Math.round((p.tasks.filter(t=>t.done).length+p.ms.filter(m=>m.done).length)/a*100)};
+// status sets itself: Planned = nothing ticked, In progress = something ticked, Done = everything ticked.
+// Only Paused is set by hand (and Resume goes back to the automatic one).
+const ticked=o=>!!o.done||Object.keys(o.ticks||{}).length>0;
+function autoStatus(p){
+  if(p.status==='Paused')return;
+  const all=[...(p.tasks||[]),...(p.ms||[])];
+  p.status=!all.length?'Planned':all.every(o=>o.done)?'Done':all.some(ticked)?'In progress':'Planned';
+}
 const toast=t=>{const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2200)};
 
 function renderLegend(){
@@ -56,6 +64,7 @@ function renderLegend(){
   $('legend').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{const n=c.dataset.cat;focus=focus===n?null:n;render()});
 }
 function render(){
+  projects.forEach(autoStatus);
   const first=new Date(view.y,view.m,1);
   $('title').textContent=first.toLocaleDateString('en-GB',{month:'long',year:'numeric'});
   const startOffset=(first.getDay()+6)%7;
@@ -87,10 +96,11 @@ function render(){
   $('weeks').querySelectorAll('.num').forEach(n=>n.onclick=()=>editForm(null,n.dataset.day));
   renderLegend();
   drawSwitch();
+  topCount();
   schedSave();
 }
 const clearHl=()=>{if(root)root.querySelectorAll('.sp.hl').forEach(r=>r.classList.remove('hl','miss'))};
-function docClick(e){if(!root||root.style.display==='none')return;if(calMenuOpen&&!e.target.closest('#calSw')){calMenuOpen=false;calMenuEdit=false;drawSwitch()}const mm=$('stMenu');if(mm&&!e.target.closest('#stMenu'))mm.style.display='none';if(!e.target.closest('#nextDue,#missed')&&!e.target.closest('.sp.hl'))clearHl()}
+function docClick(e){if(!root||root.style.display==='none')return;if(popFor&&!e.target.closest('#tpop'))closePop();if(tS.menu&&!e.target.closest('#tmenu')){tS.menu=false;if(mode==='top')drawTopics()}if(calMenuOpen&&!e.target.closest('#calSw')){calMenuOpen=false;calMenuEdit=false;drawSwitch()}const mm=$('stMenu');if(mm&&!e.target.closest('#stMenu'))mm.style.display='none';if(!e.target.closest('#nextDue,#missed')&&!e.target.closest('.sp.hl'))clearHl()}
 function discard(){addOpen=false;if(editSp&&editBase){const p=projects.find(x=>x.id===openId);if(p)restore(p,editBase)}editSp=false;editBase=null;renId=null;hist={u:[],r:[]}}
 function jumpToDetail(){const y=$('detail').getBoundingClientRect().top+window.scrollY-6;window.scrollTo({top:Math.max(0,y),left:0,behavior:'instant'})}
 function calLabel(id){const c=CALS.find(x=>x.id===id);return c?c.name:'Combined'}
@@ -181,7 +191,7 @@ function showPanel(){
     ${(()=>{const td=iso(new Date());const ms=[...p.ms.filter(m=>!m.done&&m.date<td),...p.tasks.filter(t=>!t.done&&(t.end||t.date)<td).map(t=>({id:t.id,label:t.text}))];missIds=ms.map(m=>m.id);
       if(!ms.length)return `<div style="flex:1;min-width:120px" id="missed"><div style="font-size:12px;color:var(--mut)">Deadline missed</div><div style="font-size:17px;font-weight:600;color:var(--mut)">0</div></div>`;
       return `<div id="missed" class="missbox" title="Tap to highlight"><div style="font-size:12px;font-weight:700;color:#A32A22;display:flex;gap:5px;align-items:center"><span aria-hidden="true">&#9888;</span>Deadline missed</div><div style="font-size:22px;font-weight:800;color:#B3261E;line-height:1.1">${ms.length}</div><div style="font-size:11px;font-weight:600;color:#A32A22;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${ms.length>1?'overdue':esc(ms[0].label)}</div></div>`})()}
-    <div style="flex:1"><div style="font-size:12px;color:var(--mut)">Status</div><div style="position:relative"><button type="button" id="stBtn" style="display:flex;gap:7px;align-items:center;background:#fff;border:1px solid var(--pink-l);border-radius:10px;padding:5px 9px;color:var(--ink);font-weight:500">${sic(p.status)}<span>${p.status}</span><span style="color:var(--mut);font-size:11px">&#9662;</span></button><div id="stMenu" style="display:none;position:absolute;right:0;top:36px;z-index:5;background:#fff;border:1px solid var(--pink-l);border-radius:12px;padding:5px;box-shadow:0 6px 18px rgba(43,30,34,.15);min-width:150px">${['Planned','In progress','Done','Paused'].map(x=>`<button type="button" class="stOpt" data-s="${x}" style="display:flex;gap:9px;align-items:center;width:100%;background:${x===p.status?'var(--pink-s)':'none'};border:0;border-radius:8px;padding:7px 9px;color:var(--ink);text-align:left">${sic(x)}${x}</button>`).join('')}</div></div></div></div>
+    <div style="flex:1"><div style="font-size:12px;color:var(--mut)">Status</div><div style="position:relative"><button type="button" id="stBtn" style="display:flex;gap:7px;align-items:center;background:#fff;border:1px solid var(--pink-l);border-radius:10px;padding:5px 9px;color:var(--ink);font-weight:500">${sic(p.status)}<span>${p.status}</span><span style="color:var(--mut);font-size:11px">&#9662;</span></button><div id="stMenu" style="display:none;position:absolute;right:0;top:36px;z-index:5;background:#fff;border:1px solid var(--pink-l);border-radius:12px;padding:5px;box-shadow:0 6px 18px rgba(43,30,34,.15);min-width:150px">${[p.status==='Paused'?'Resume':'Paused'].map(x=>`<button type="button" class="stOpt" data-s="${x}" style="display:flex;gap:9px;align-items:center;width:100%;background:${x===p.status?'var(--pink-s)':'none'};border:0;border-radius:8px;padding:7px 9px;color:var(--ink);text-align:left">${x==='Resume'?'&#9654;':sic(x)}${x}</button>`).join('')}</div></div></div></div>
   <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-top:8px"><span>Progress</span><b>${pr}%</b></div><div class="prog"><i style="width:${pr}%"></i></div>
   <div class="sec" style="color:var(--ink);text-transform:none;font-size:14px;letter-spacing:0;display:flex;justify-content:space-between;align-items:center">Sprint schedule<span style="display:flex;gap:4px;align-items:center">${editSp?`<button type="button" id="undo" title="Undo" aria-label="Undo" ${hist.u.length?'':'disabled'} style="background:none;border:0;font-size:17px;color:var(--pink);padding:0 5px;opacity:${hist.u.length?1:.3}">&#8630;</button><button type="button" id="redo" title="Redo" aria-label="Redo" ${hist.r.length?'':'disabled'} style="background:none;border:0;font-size:17px;color:var(--pink);padding:0 5px;opacity:${hist.r.length?1:.3}">&#8631;</button>`:''}<button type="button" id="spEd" title="${editSp?'Done':'Edit'}" aria-label="Edit schedule" style="background:${editSp?'var(--pink)':'none'};color:${editSp?'#fff':'var(--mut)'};border:0;border-radius:10px;padding:3px 9px;font-size:${editSp?'12px':'15px'}">${editSp?'Done':'&#9998;'}</button></span></div>
   ${items.map(i=>`<div class="sp ${i.done?'done':''} ${editSp?'ed':''} ${editSp&&renId===i.id?'op':''}"><input type="checkbox" id="ck_${i.id}" data-k="${i.k}" data-i="${i.id}" ${i.done?'checked':''}><label for="ck_${i.id}" class="lb">${tile(i)}<span class="t">${editSp&&renId===i.id?`<input class="rn" data-k="${i.k}" data-i="${i.id}" value="${esc(i.text)}" style="width:100%;padding:3px 7px">`:`<b>${esc(i.text)}</b>`}${editSp&&renId===i.id?`<span>${tsel(i.min||0,'mn',`data-k="${i.k}" data-i="${i.id}"`)+(i.perDay?' <span style="font-size:11px">per day</span>':'')}</span><span><input type="date" class="dtm" data-k="${i.k}" data-i="${i.id}" value="${i.date}" title="${i.end?'First day':'Change the due date'}" style="padding:2px 5px;font-size:12px;margin-top:3px">${i.end?` &ndash; <input type="date" class="dte" data-k="${i.k}" data-i="${i.id}" value="${i.end}" title="Last day" style="padding:2px 5px;font-size:12px;margin-top:3px">`:''}</span>`:`<span>${sub(i)}</span>`}</span></label><span style="flex:1"></span>${i.k==='m'?'<span class="due">Due</span>':''}${editSp&&renId===i.id?`<select class="tys" data-i="${i.id}" aria-label="Type" title="Change the type" style="padding:2px 4px;font-size:12px">${[['task','Task'],['publish','Publish due'],['deadline','Deadline']].map(([v,l])=>`<option value="${v}" ${(i.k==='t'?'task':i.type)===v?'selected':''}>${l}</option>`).join('')}</select>`:''}${editSp?`<button type="button" class="pn" data-i="${i.id}" title="Rename" aria-label="Rename" style="background:none;border:0;color:var(--pink);font-size:14px;padding:0 4px">&#9998;</button>`:''}${editSp?`<button type="button" class="rm" data-k="${i.k}" data-i="${i.id}" title="Remove" aria-label="Remove">&times;</button>`:''}</div>`).join('')}
@@ -199,9 +209,9 @@ function showPanel(){
   <div id="sub"></div></div>`;
   $('x').onclick=closePanel;
   $('stBtn').onclick=e=>{e.stopPropagation();const m=$('stMenu');m.style.display=m.style.display==='none'?'block':'none'};
-  $('detail').querySelectorAll('.stOpt').forEach(b=>b.onclick=()=>{p.status=b.dataset.s;render();showPanel()});
+  $('detail').querySelectorAll('.stOpt').forEach(b=>b.onclick=()=>{if(b.dataset.s==='Resume'){p.status='Planned'}else p.status='Paused';render();showPanel()});
   $('nn').oninput=e=>{p.notes=e.target.value;schedSave()};
-  $('detail').querySelectorAll('input[data-k]').forEach(c=>c.onchange=()=>{const l=c.dataset.k==='t'?p.tasks:p.ms;const o=l.find(x=>x.id===c.dataset.i);o.done=c.checked;if(o.perDay&&o.end){o.ticks={};if(o.done)for(let d=o.date;d<=o.end;d=addD(d,1))o.ticks[d]=1}if(progress(p)===100)p.status='Done';render();showPanel();pushTick(p,o,c.dataset.k)});
+  $('detail').querySelectorAll('input[data-k]').forEach(c=>c.onchange=()=>{const l=c.dataset.k==='t'?p.tasks:p.ms;const o=l.find(x=>x.id===c.dataset.i);o.done=c.checked;if(o.perDay&&o.end){o.ticks={};if(o.done)for(let d=o.date;d<=o.end;d=addD(d,1))o.ticks[d]=1}render();showPanel();pushTick(p,o,c.dataset.k)});
   if(editSp){$('undo').onclick=()=>{if(!hist.u.length)return;hist.r.push(snap(p));restore(p,hist.u.pop());showPanel()};$('redo').onclick=()=>{if(!hist.r.length)return;hist.u.push(snap(p));restore(p,hist.r.pop());showPanel()}}
   if($('nextDue'))$('nextDue').onclick=e=>{e.stopPropagation();clearHl();const c=$('detail').querySelector('input[data-i="'+nextId+'"]');if(c){const r=c.closest('.sp');r.classList.add('hl');r.scrollIntoView({behavior:'smooth',block:'center'})}};
   if($('missed'))$('missed').onclick=e=>{e.stopPropagation();clearHl();let first=null;missIds.forEach(id=>{const c=$('detail').querySelector('input[data-i="'+id+'"]');if(c){const r=c.closest('.sp');r.classList.add('hl','miss');first=first||r}});if(first)first.scrollIntoView({behavior:'smooth',block:'center'})};
@@ -448,7 +458,7 @@ async function todoToggled(date,item){
       o.ticks=o.ticks||{};if(item.done)o.ticks[s.d]=1;else delete o.ticks[s.d];
       o.done=Object.keys(o.ticks).length>=rangeNeed(o);
     }else o.done=!!item.done;
-    if(progress(q)===100)q.status='Done';
+    autoStatus(q);
   })}catch(err){}
 }
 // called by the Tracker when a to-do line is deleted in the timetable
@@ -581,7 +591,8 @@ function catManager(back,sub){
       $('ccc').oninput=e=>{pick=fromHex(e.target.value);prev()};$('ccc').onchange=()=>pal();
       $('cpal').querySelectorAll('button').forEach(b=>b.onclick=()=>{pick={...PAL[+b.dataset.i]};pal()});prev()};
     pal();$('cn1').oninput=prev;
-    $('cBack').onclick=list;
+    const fin=()=>{render();back()};
+    $('cBack').onclick=sub?fin:list;
     $('cSave').onclick=()=>{
       const n=$('cn1').value.trim().slice(0,20);
       if(!n){$('cerr').textContent='Give it a name.';return}
@@ -591,25 +602,27 @@ function catManager(back,sub){
         const oc=CATS[old],next={};
         Object.keys(CATS).forEach(k=>{if(k===old)next[n]=c;else next[k]=CATS[k]});
         CATS=next;
+        topics.forEach(t=>{t.themes=t.themes.map(x=>x===old?n:x)});if(subs[old]){subs[n]=subs[old];delete subs[old]}
         projects.forEach(p=>{if(p.cat===old){p.cat=n;if(p.c&&p.c.bg===oc.bg)p.c=Object.assign({},c)}});   // projects that used the category colour follow it
         if(focus===old)focus=n;
       }else CATS[n]=c;
-      schedSave();list();
+      schedSave();sub?fin():list();
     };
     if($('cDel'))$('cDel').onclick=()=>{
       const k=used(old),others=Object.keys(CATS).filter(x=>x!==old);
       $('cdlg').innerHTML=`<div class="wbox" style="margin-top:12px"><b>Delete "${esc(old)}"?</b>${k?`<div style="margin:6px 0">${k} project${k>1?'s':''} will move to <select id="cmv" style="padding:2px 6px">${others.map(o=>`<option>${esc(o)}</option>`).join('')}</select>.</div>`:''}<button class="danger" id="cYes">Yes, delete</button> <button class="ghost" id="cNo">Keep</button></div>`;
       $('cNo').onclick=()=>$('cdlg').innerHTML='';
-      $('cYes').onclick=()=>{const to=k?$('cmv').value:null;projects.forEach(p=>{if(p.cat===old){p.cat=to;if(p.c&&p.c.bg===CATS[old].bg)p.c=Object.assign({},CATS[to])}});delete CATS[old];if(focus===old)focus=null;schedSave();list()};
+      $('cYes').onclick=()=>{const to=k?$('cmv').value:null;projects.forEach(p=>{if(p.cat===old){p.cat=to;if(p.c&&p.c.bg===CATS[old].bg)p.c=Object.assign({},CATS[to])}});const gs=subs[old]||[];topics.forEach(t=>{t.themes=t.themes.filter(x=>x!==old);t.subs=t.subs.filter(x=>!gs.includes(x))});delete subs[old];delete CATS[old];if(focus===old)focus=null;schedSave();sub?fin():list()};
     };
   };
-  if(sub==='new')form(null);else list();
+  if(sub==='new')form(null);else if(sub&&sub.edit)form(sub.edit);else list();
 }
 function closePanel(){const was=!!openId;discard();$('ov').classList.remove('open');$('detail').innerHTML='';$('detail').classList.remove('show','anim');if(was)window.scrollTo({top:0,behavior:'instant'});openId=null;render()}
 let legOn=false;
 const wire=()=>{$('ov').onclick=e=>{if(e.target===$('ov'))closePanel()};
 $('legBtn').onclick=()=>{legOn=!legOn;$('legend').style.display=legOn?'flex':'none';$('key').style.display=legOn?'flex':'none';$('legBtn').innerHTML=legOn?'Hide legend &#8249;':'Show legend &#8250;'};
 $('newBtn').onclick=()=>editForm(null);
+$('vsw').querySelectorAll('button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
 $('prev').onclick=()=>{view.m--;if(view.m<0){view.m=11;view.y--}render()};
 $('next').onclick=()=>{view.m++;if(view.m>11){view.m=0;view.y++}render()};
 // swipe the calendar left/right (phone) to change month
@@ -621,10 +634,214 @@ $('next').onclick=()=>{view.m++;if(view.m>11){view.m=0;view.y++}render()};
 $('todayBtn').onclick=()=>{const t=new Date();view={y:t.getFullYear(),m:t.getMonth()};render()};
 };
 
+// ---------- Topics: a queue of ideas you can put on the calendar ----------
+// users/{uid}/topics/{id} = { no, name, themes[], subs[], summary, pid }   pid = the calendar project it became
+// Themes ARE the calendar categories (CATS). Sub-themes live in the settings doc (subs) and only show here.
+let topics = [], subs = {}, topNext = 1, mode = 'cal';
+let tS = { sort: 'no', dir: -1, fo: false, fT: '', fS: '', fSt: '', edit: false, open: null, sched: null, add: false, menu: false, edId: null, sumEd: false };
+const tProj = (t) => (t.pid ? projects.find((p) => p.id === t.pid) : null);
+const dm = (s) => { const d = P(s); return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0'); };
+const subsFor = (th) => th.flatMap((k) => subs[k] || []);
+const subTheme = (s) => Object.keys(subs).find((k) => (subs[k] || []).includes(s));
+const tchip = (n, dash) => { const c = CATS[n] || { bg: '#eee', fg: '#555' }; return `<span class="tch${dash ? ' dsh' : ''}" style="background:${dash ? '#fff' : c.bg};color:${c.fg};border-color:${c.fg}">${esc(dash ? n : n)}</span>`; };
+const schedDef = () => { const a = iso(new Date()); return [a, addD(a, 6)]; };
+const firstCat = (t) => (t.themes.find((x) => CATS[x]) || Object.keys(CATS)[0]);
+function topCount() {
+  const el = root && $('tcnt'); if (!el) return;
+  const w = topics.filter((t) => !tProj(t)).length; el.textContent = w ? '(' + w + ')' : '';
+}
+function setMode(m) {
+  mode = m;
+  $('calPart').style.display = m === 'cal' ? '' : 'none';
+  $('topPart').style.display = m === 'top' ? '' : 'none';
+  $('navBox').style.display = m === 'cal' ? '' : 'none';
+  $('newBtn').style.display = m === 'cal' ? '' : 'none';
+  root.querySelectorAll('#vsw button').forEach((b) => b.classList.toggle('on', b.dataset.m === m));
+  closePop();
+  if (m === 'top') drawTopics(); else render();
+}
+let popFor = null;
+function closePop() { popFor = null; const p = root && $('tpop'); if (p) p.style.display = 'none'; }
+function openPop(btn) {
+  const t = topics.find((x) => x.id === btn.dataset.t), f = btn.dataset.f; if (!t) return;
+  popFor = { t: t.id, f };
+  const pop = $('tpop');
+  let body = '';
+  if (f === 'th') body = Object.entries(CATS).map(([n, c]) => `<label class="pit"><input type="checkbox" data-v="${esc(n)}" ${t.themes.includes(n) ? 'checked' : ''}><i style="background:${c.bg};border-color:${c.fg}"></i>${esc(n)}</label>`).join('');
+  else if (!t.themes.length) body = '<div class="mut" style="padding:6px 8px">Pick a theme first.</div>';
+  else body = t.themes.map((k) => ((subs[k] || []).length ? `<div class="pgh">${esc(k)}</div>` + subs[k].map((s) => `<label class="pit"><input type="checkbox" data-v="${esc(s)}" ${t.subs.includes(s) ? 'checked' : ''}>${esc(s)}</label>`).join('') : `<div class="mut" style="padding:4px 8px">No sub-themes under ${esc(k)}.</div>`)).join('');
+  pop.innerHTML = body + '<div class="phint">Add or edit themes in &#8942; &rarr; Manage themes</div>';
+  const r = btn.getBoundingClientRect();
+  pop.style.display = 'block';
+  pop.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 240)) + 'px';
+  pop.style.top = (r.bottom + 4) + 'px';
+  pop.querySelectorAll('input').forEach((i) => i.onchange = () => {
+    const v = i.dataset.v, arr = f === 'th' ? t.themes : t.subs, k = arr.indexOf(v);
+    if (i.checked && k < 0) arr.push(v); if (!i.checked && k >= 0) arr.splice(k, 1);
+    if (f === 'th') t.subs = t.subs.filter((s) => t.themes.includes(subTheme(s)));
+    syncTopicProject(t); schedSave(); drawTopics();
+    const nb = root.querySelector(`.tdd[data-t="${t.id}"][data-f="${f}"]`); if (nb) openPop(nb);
+  });
+}
+function syncTopicProject(t) {
+  const p = tProj(t); if (!p) return;
+  const cat = firstCat(t); p.name = t.name; p.cat = cat; p.c = Object.assign({}, CATS[cat]); p.desc = t.summary || ''; render();
+}
+function applyDates(p, s, e) {
+  if (e < s) e = s;
+  const n = diff(p.start, s);
+  if (n) {
+    moveLines(p, n);
+    const mv = (x) => addD(x, n);
+    p.start = mv(p.start); p.end = mv(p.end);
+    p.tasks.forEach((x) => { x.date = mv(x.date); if (x.end) x.end = mv(x.end); });
+    p.ms.forEach((m) => { m.date = mv(m.date); });
+  }
+  const oldEnd = p.end; p.end = e;
+  p.ms.forEach((m) => { if (m.date === oldEnd && m.type === 'deadline' && m.label === 'Deadline') m.date = e; else if (m.date > e) m.date = e; });
+  p.tasks.forEach((x) => { if (x.date > e) x.date = e; if (x.end && x.end > e) x.end = e; });
+}
+async function topicDelete(t) {
+  const yes = await askCard('Delete this topic?', '"' + t.name + '" will be deleted.' + (tProj(t) ? ' Its project stays on the calendar.' : ''), 'Yes', 'No');
+  if (!yes) return;
+  topics = topics.filter((x) => x !== t); if (tS.open === t.id) tS.open = null; if (tS.edId === t.id) tS.edId = null; if (tS.sched === t.id) tS.sched = null;
+  schedSave(); drawTopics(); toast('Topic deleted');
+}
+function drawTopics() {
+  const box = $('topPart'); if (!box) return;
+  if (loaded) topics.forEach((t) => { if (t.pid && !tProj(t)) t.pid = null; });
+  topCount();
+  const n = topics.length, sc = topics.filter(tProj).length;
+  const keyOf = (t, k) => k === 'no' ? t.no : k === 'name' ? t.name.toLowerCase() : k === 'theme' ? (t.themes[0] || '~').toLowerCase() : k === 'sub' ? (t.subs[0] || '~').toLowerCase() : (tProj(t) ? tProj(t).start : '9999');
+  const ok = (t) => (!tS.fT || t.themes.includes(tS.fT)) && (!tS.fS || t.subs.includes(tS.fS)) && (!tS.fSt || (tS.fSt === 'sch') === !!tProj(t));
+  const rows = topics.filter(ok).sort((a, b) => { const x = keyOf(a, tS.sort), y = keyOf(b, tS.sort); return (x < y ? -1 : x > y ? 1 : 0) * tS.dir; });
+  const active = !!(tS.fT || tS.fS || tS.fSt);
+  const allSubs = [...new Set(Object.keys(CATS).flatMap((k) => subs[k] || []))];
+  const hd = (k, l) => `<button type="button" class="ths" data-k="${k}">${l}${tS.sort === k ? (tS.dir < 0 ? ' &#9660;' : ' &#9650;') : ''}</button>`;
+  const cell = (t, f) => { const arr = f === 'th' ? t.themes : t.subs; return `<button type="button" class="tdd" data-t="${t.id}" data-f="${f}">${arr.length ? arr.map((x) => (f === 'th' ? tchip(x) : `<span class="tch dsh" style="color:${(CATS[subTheme(x)] || { fg: '#777' }).fg};border-color:${(CATS[subTheme(x)] || { fg: '#bbb' }).fg}">${esc(x)}</span>`)).join('') : '<span class="mut">' + (f === 'th' ? '+ theme' : '+ sub-theme') + '</span>'} <small>&#9662;</small></button>`; };
+  const schedBox = (t) => {
+    const p = tProj(t), d = schedDef();
+    return `<div class="tx"><div class="two"><div><label>Start</label><input type="date" class="ss" value="${p ? p.start : d[0]}"></div><div><label>End</label><input type="date" class="se" value="${p ? p.end : d[1]}"></div></div>
+      ${p ? '' : `<label>Calendar</label><select class="sc">${CALS.map((c) => `<option value="${c.id}" ${(calView === c.id || (calView === 'all' && c.id === (CALS.some((x) => x.id === defView) ? defView : CALS[0].id))) ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>`}
+      <div class="mut" style="margin-top:6px">Category on the calendar: ${tchip(firstCat(t))} <span>(first theme picked)</span></div>
+      <div class="row"><button type="button" class="btn tsv" data-t="${t.id}">${p ? 'Save new dates' : 'Add to schedule'}</button><button type="button" class="ghost tcn">Cancel</button></div></div>`;
+  };
+  const editBox = (t) => {
+    const p = tProj(t);
+    return `<div class="tx"><label>Topic</label><input class="en" value="${esc(t.name)}">
+      <label>Themes</label><div class="chs">${Object.entries(CATS).map(([k, c]) => `<label class="ci"><input type="checkbox" class="eth" value="${esc(k)}" ${t.themes.includes(k) ? 'checked' : ''}><span style="background:${c.bg};color:${c.fg}">${esc(k)}</span></label>`).join('')}</div>
+      <label>Sub-themes</label><div class="chs">${subsFor(t.themes).length ? subsFor(t.themes).map((s) => `<label class="ci"><input type="checkbox" class="esb" value="${esc(s)}" ${t.subs.includes(s) ? 'checked' : ''}><span class="dsh" style="color:${(CATS[subTheme(s)] || { fg: '#777' }).fg};border-color:${(CATS[subTheme(s)] || { fg: '#777' }).fg}">${esc(s)}</span></label>`).join('') : '<span class="mut">Pick a theme with sub-themes first.</span>'}</div>
+      <label>Summary</label><textarea class="es" style="min-height:90px">${esc(t.summary)}</textarea>
+      ${p ? `<div class="two"><div><label>Planned start</label><input type="date" class="eds" value="${p.start}"></div><div><label>Planned end</label><input type="date" class="ede" value="${p.end}"></div></div>` : ''}
+      <div class="row"><button type="button" class="btn esv" data-t="${t.id}">Save</button><button type="button" class="ghost tcn">Cancel</button></div></div>`;
+  };
+  const rowHtml = (t) => {
+    const p = tProj(t);
+    const st = p ? `<span class="ok">&#10003; Scheduled &middot; ${dm(p.start)} &ndash; ${dm(p.end)}</span>${tS.edit ? ' <button type="button" class="ghost sm tre" data-t="' + t.id + '">Reschedule</button>' : ''}` : `<button type="button" class="btn sm tad" data-t="${t.id}">Add to schedule</button>`;
+    return `<div class="trow${tS.open === t.id ? ' sel' : ''}"><b class="tno">#${t.no}</b><button type="button" class="tnm" data-t="${t.id}">${esc(t.name)}</button><div>${cell(t, 'th')}</div><div>${cell(t, 'sb')}</div><div class="tst">${st}</div>${tS.edit ? `<div class="tac"><button type="button" class="tpe ted" data-t="${t.id}" title="Edit" aria-label="Edit">&#9998;</button><button type="button" class="tpe tdl" data-t="${t.id}" title="Delete" aria-label="Delete">&times;</button></div>` : ''}</div>`
+      + (tS.sched === t.id ? schedBox(t) : '') + (tS.edId === t.id ? editBox(t) : '');
+  };
+  const cur = topics.find((x) => x.id === tS.open);
+  const side = cur ? `<aside class="tside" id="tside"><div class="tsh"><b>#${cur.no} ${esc(cur.name)}</b><button type="button" class="tpe" id="tclose" title="Close" aria-label="Close">&rsaquo;</button></div>
+    <div class="tsl"><span>Summary</span>${tS.sumEd ? '<button type="button" class="tpe tok" id="tsok" title="Save" aria-label="Save">&#10003;</button>' : '<button type="button" class="tpe" id="tpen" title="Edit summary" aria-label="Edit summary">&#9998;</button>'}</div>
+    ${tS.sumEd ? `<textarea id="tsta" class="tsta">${esc(cur.summary)}</textarea>` : `<div class="tsum" id="tsum">${cur.summary ? esc(cur.summary) : '<span class="mut">Nothing yet. Tap the pen to jot a quick summary of what you intend to write.</span>'}</div>`}</aside>` : '';
+  box.innerHTML = `<div class="tmain"><div class="tleft">
+    <div class="tbar"><div class="tstat"><b>${n} topic${n === 1 ? '' : 's'}</b> &middot; ${sc} of ${n} scheduled<div class="tprog"><i style="width:${n ? Math.round(sc / n * 100) : 0}%"></i></div></div>
+      <div class="tbtns"><button type="button" class="tic" id="tfil" title="Filter" aria-label="Filter"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M3 4h18l-7 9v6l-4 2v-8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>${active ? '<i class="tdotr"></i>' : ''}</button>
+      <button type="button" class="btn sm" id="tadd">+ Topic</button>
+      <span style="position:relative"><button type="button" class="tic" id="tmen" title="More" aria-label="More">&#8942;</button><div class="tmenu" id="tmenu" style="display:${tS.menu ? 'block' : 'none'}"><button type="button" id="tmed">${tS.edit ? '&#10003; Done editing' : '&#9998; Edit'}</button><button type="button" id="tmth">Manage themes</button></div></span></div></div>
+    ${tS.fo ? `<div class="tfil"><select id="ftT"><option value="">All themes</option>${Object.keys(CATS).map((k) => `<option ${tS.fT === k ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select><select id="ftS"><option value="">All sub-themes</option>${allSubs.map((k) => `<option ${tS.fS === k ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select><select id="ftSt"><option value="">Any status</option><option value="sch" ${tS.fSt === 'sch' ? 'selected' : ''}>Scheduled</option><option value="not" ${tS.fSt === 'not' ? 'selected' : ''}>Not scheduled</option></select>${active ? '<button type="button" class="ghost sm" id="tclr">Clear filters</button>' : ''}</div>` : ''}
+    ${tS.add ? '<div class="tx" style="margin-bottom:8px"><label>New topic</label><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="tnn" placeholder="What is the topic?" style="flex:1;min-width:160px"><button type="button" class="btn sm" id="tnok">Add</button><button type="button" class="ghost sm" id="tnno">Cancel</button></div></div>' : ''}
+    <div class="tbl${tS.edit ? ' ed' : ''}"><div class="trow thd">${hd('no', 'No.')}${hd('name', 'Topic')}${hd('theme', 'Theme')}${hd('sub', 'Sub-themes')}${hd('st', 'Status')}${tS.edit ? '<span></span>' : ''}</div>
+    ${rows.length ? rows.map(rowHtml).join('') : `<div class="mut" style="padding:16px;text-align:center">${n ? 'No topics match the filter.' : 'No topics yet. Tap + Topic to add your first idea.'}</div>`}</div>
+    </div>${side}</div>`;
+  // ---- wiring ----
+  const b = (id, fn) => { const e = $(id); if (e) e.onclick = fn; };
+  b('tfil', () => { tS.fo = !tS.fo; drawTopics(); });
+  b('tadd', () => { tS.add = !tS.add; drawTopics(); if (tS.add) $('tnn').focus(); });
+  b('tmen', (e) => { e.stopPropagation(); tS.menu = !tS.menu; drawTopics(); });
+  b('tmed', () => { tS.edit = !tS.edit; tS.menu = false; tS.edId = null; drawTopics(); });
+  b('tmth', () => { tS.menu = false; drawTopics(); themeManager(); });
+  b('tclr', () => { tS.fT = tS.fS = tS.fSt = ''; drawTopics(); });
+  ['ftT:fT', 'ftS:fS', 'ftSt:fSt'].forEach((x) => { const [i, k] = x.split(':'); const e = $(i); if (e) e.onchange = () => { tS[k] = e.value; drawTopics(); }; });
+  const addNow = () => { const v = $('tnn').value.trim(); if (!v) { toast('Type the topic first'); return; } const no = Math.max(topNext, ...topics.map((x) => x.no + 1)); topNext = no + 1; topics.push({ id: nid('tp'), no, name: v, themes: [], subs: [], summary: '', pid: null }); tS.add = false; schedSave(); drawTopics(); };
+  b('tnok', addNow); b('tnno', () => { tS.add = false; drawTopics(); });
+  if ($('tnn')) $('tnn').onkeydown = (e) => { if (e.key === 'Enter') addNow(); if (e.key === 'Escape') { tS.add = false; drawTopics(); } };
+  box.querySelectorAll('.ths').forEach((h) => h.onclick = () => { const k = h.dataset.k; if (tS.sort === k) tS.dir = -tS.dir; else { tS.sort = k; tS.dir = k === 'no' ? -1 : 1; } drawTopics(); });
+  box.querySelectorAll('.tdd').forEach((d) => d.onclick = (e) => { e.stopPropagation(); if (popFor && popFor.t === d.dataset.t && popFor.f === d.dataset.f) closePop(); else openPop(d); });
+  box.querySelectorAll('.tnm').forEach((d) => d.onclick = () => { tS.open = tS.open === d.dataset.t ? null : d.dataset.t; tS.sumEd = false; drawTopics(); });
+  box.querySelectorAll('.tad').forEach((d) => d.onclick = () => { tS.sched = d.dataset.t; tS.edId = null; drawTopics(); });
+  box.querySelectorAll('.tre').forEach((d) => d.onclick = () => { tS.sched = d.dataset.t; tS.edId = null; drawTopics(); });
+  box.querySelectorAll('.ted').forEach((d) => d.onclick = () => { tS.edId = tS.edId === d.dataset.t ? null : d.dataset.t; tS.sched = null; drawTopics(); });
+  box.querySelectorAll('.tdl').forEach((d) => d.onclick = () => topicDelete(topics.find((x) => x.id === d.dataset.t)));
+  box.querySelectorAll('.tcn').forEach((d) => d.onclick = () => { tS.sched = null; tS.edId = null; drawTopics(); });
+  box.querySelectorAll('.tsv').forEach((d) => d.onclick = () => {
+    const t = topics.find((x) => x.id === d.dataset.t), x = d.closest('.tx'); const s = x.querySelector('.ss').value, e = x.querySelector('.se').value;
+    if (!s) { toast('Pick a start date'); return; }
+    const p = tProj(t);
+    if (p) { applyDates(p, s, e || s); toast('Dates saved'); }
+    else {
+      const cat = firstCat(t), en = e && e >= s ? e : s;
+      const np = { id: nid('p'), name: t.name, desc: t.summary || '', cat, c: Object.assign({}, CATS[cat]), cal: x.querySelector('.sc').value, status: 'Planned', start: s, end: en, notes: '', tasks: [], ms: [{ id: nid('m'), date: en, label: 'Deadline', short: 'Due', type: 'deadline', min: 0, done: false }] };
+      projects.push(np); t.pid = np.id; toast('Added to the ' + calLabel(np.cal) + ' calendar');
+    }
+    tS.sched = null; render(); schedSave(); drawTopics();
+  });
+  box.querySelectorAll('.esv').forEach((d) => d.onclick = () => {
+    const t = topics.find((x) => x.id === d.dataset.t), x = d.closest('.tx'); const nm = x.querySelector('.en').value.trim(); if (!nm) { toast('Give the topic a name'); return; }
+    t.name = nm; t.themes = [...x.querySelectorAll('.eth:checked')].map((i) => i.value); t.subs = [...x.querySelectorAll('.esb:checked')].map((i) => i.value).filter((s) => t.themes.includes(subTheme(s)));
+    t.summary = x.querySelector('.es').value;
+    const p = tProj(t); syncTopicProject(t);
+    if (p && x.querySelector('.eds')) { const s = x.querySelector('.eds').value, e = x.querySelector('.ede').value; if (s && (s !== p.start || e !== p.end)) applyDates(p, s, e || s); }
+    tS.edId = null; render(); schedSave(); drawTopics(); toast('Topic saved');
+  });
+  box.querySelectorAll('.eth').forEach((c) => c.onchange = () => { // keep the sub-theme list in step with the ticked themes
+    const t = topics.find((x) => x.id === tS.edId); const x = c.closest('.tx'); t.name = x.querySelector('.en').value || t.name; t.summary = x.querySelector('.es').value;
+    t.themes = [...x.querySelectorAll('.eth:checked')].map((i) => i.value); t.subs = [...x.querySelectorAll('.esb:checked')].map((i) => i.value).filter((s) => t.themes.includes(subTheme(s))); drawTopics();
+  });
+  b('tclose', () => { tS.open = null; tS.sumEd = false; drawTopics(); });
+  b('tpen', () => { tS.sumEd = true; drawTopics(); const a = $('tsta'); if (a) { a.focus(); a.setSelectionRange(a.value.length, a.value.length); } });
+  b('tsok', () => { cur.summary = $('tsta').value; tS.sumEd = false; syncTopicProject(cur); schedSave(); drawTopics(); });
+  // the summary box grows with its text, then scrolls inside once it is as tall as the list (or as tall as it is wide)
+  const sizeSum = () => {
+    const el = $('tsta') || $('tsum'); if (!el) return;
+    const side = $('tside'), tbl = box.querySelector('.tbl'); const wide = window.innerWidth > 700;
+    const maxH = wide ? Math.max(200, Math.min(tbl ? tbl.offsetHeight : 600, side.offsetWidth * 1.05)) : 100000;
+    el.style.maxHeight = maxH + 'px'; el.style.overflowY = 'auto';
+    if (el.id === 'tsta') { el.style.height = 'auto'; el.style.height = Math.min(Math.max(el.scrollHeight + 2, 200), maxH) + 'px'; el.oninput = sizeSum; }
+  };
+  sizeSum();
+}
+// ---- Manage themes (the same list as the calendar categories, plus sub-themes) ----
+let tmOpen = {}, tmEd = null;
+function themeManager() {
+  $('ov').classList.add('open');
+  const draw = () => {
+    $('panel').innerHTML = `<h3>Manage themes</h3><div class="mut" style="margin:2px 0 8px">Themes are the same as your calendar categories. Sub-themes are only seen in Topics.</div>
+    ${Object.entries(CATS).map(([n, c]) => { const op = !!tmOpen[n]; return `<div class="tmr"><div class="tmh"><button type="button" class="tma" data-n="${esc(n)}" aria-label="Show sub-themes">${op ? '&#9662;' : '&#9656;'}</button><i class="tdot" style="background:${c.bg};border-color:${c.fg}"></i><b style="flex:1;font-weight:600">${esc(n)}</b><span class="mut">${(subs[n] || []).length} sub</span><button type="button" class="tpe tme" data-n="${esc(n)}" title="Rename, recolour or delete" aria-label="Edit ${esc(n)}">&#9998;</button></div>
+      ${op ? `<div class="tsub">${(subs[n] || []).map((s) => (tmEd && tmEd.n === n && tmEd.s === s) ? `<div class="tsr"><input class="tsin" value="${esc(s)}"><button type="button" class="btn sm tsok">Save</button></div>` : `<div class="tsr"><span style="flex:1">${esc(s)}</span><button type="button" class="tpe tsre" data-n="${esc(n)}" data-s="${esc(s)}" aria-label="Rename">&#9998;</button><button type="button" class="tpe tsd" data-n="${esc(n)}" data-s="${esc(s)}" aria-label="Delete">&times;</button></div>`).join('')}
+        <div class="tsr"><input class="tsi" data-n="${esc(n)}" placeholder="+ New subtheme"><button type="button" class="btn sm tsa" data-n="${esc(n)}">Add</button></div></div>` : ''}</div>`; }).join('')}
+    <div id="tmerr" style="color:#b3261e;font-size:12px;margin-top:6px"></div>
+    <div class="row" style="margin-top:10px"><button type="button" class="ghost" id="tmNew">+ New theme</button><button type="button" class="btn" id="tmDone">Done</button></div>`;
+    const err = (m) => { $('tmerr').textContent = m; };
+    const dupe = (s) => Object.values(subs).some((a) => a.includes(s));
+    $('tmDone').onclick = () => { $('ov').classList.remove('open'); render(); drawTopics(); };
+    $('tmNew').onclick = () => catManager(themeManager, 'new');
+    $('panel').querySelectorAll('.tma').forEach((b) => b.onclick = () => { tmOpen[b.dataset.n] = !tmOpen[b.dataset.n]; tmEd = null; draw(); });
+    $('panel').querySelectorAll('.tme').forEach((b) => b.onclick = () => catManager(themeManager, { edit: b.dataset.n }));
+    $('panel').querySelectorAll('.tsa').forEach((b) => b.onclick = () => { const n = b.dataset.n, i = b.parentElement.querySelector('.tsi'), v = i.value.trim().slice(0, 24); if (!v) return; if (dupe(v)) { err('You already have a sub-theme called "' + v + '".'); return; } (subs[n] = subs[n] || []).push(v); schedSave(); draw(); });
+    $('panel').querySelectorAll('.tsi').forEach((i) => i.onkeydown = (e) => { if (e.key === 'Enter') i.parentElement.querySelector('.tsa').click(); });
+    $('panel').querySelectorAll('.tsre').forEach((b) => b.onclick = () => { tmEd = { n: b.dataset.n, s: b.dataset.s }; draw(); });
+    $('panel').querySelectorAll('.tsok').forEach((b) => b.onclick = () => { const v = b.parentElement.querySelector('.tsin').value.trim().slice(0, 24); if (!v) return; if (v !== tmEd.s && dupe(v)) { err('You already have a sub-theme called "' + v + '".'); return; } const a = subs[tmEd.n], k = a.indexOf(tmEd.s); a[k] = v; topics.forEach((t) => { t.subs = t.subs.map((x) => x === tmEd.s ? v : x); }); tmEd = null; schedSave(); draw(); });
+    $('panel').querySelectorAll('.tsd').forEach((b) => b.onclick = () => { const n = b.dataset.n, s = b.dataset.s; subs[n] = subs[n].filter((x) => x !== s); topics.forEach((t) => { t.subs = t.subs.filter((x) => x !== s); }); schedSave(); draw(); });
+  };
+  draw();
+}
+
 // ---------- saving and loading ----------
 let loaded = false, loadedUid = null, loading = false, saving = false, again = false, saveTimer = null;
-let lastP = {}, lastS = '';
-const settingsJson = () => JSON.stringify({ cals: CALS, defView, cats: CATS });
+let lastP = {}, lastT = {}, lastS = '';
+const settingsJson = () => JSON.stringify({ cals: CALS, defView, cats: CATS, subs, topNext });
 const clean = (p) => JSON.parse(JSON.stringify(p));
 const ucol = (name) => db.collection('users').doc(currentUid).collection(name);
 
@@ -638,12 +855,17 @@ async function flush() {
   if (!loaded || editSp) return;             // a half-finished schedule edit is never saved
   if (saving) { again = true; return; }
   const ops = [];
-  const seen = {};
+  const seen = {}, seenT = {};
   projects.forEach((p) => {
     const j = JSON.stringify(clean(p)); seen[p.id] = 1;
-    if (lastP[p.id] !== j) ops.push({ id: p.id, j, data: JSON.parse(j) });
+    if (lastP[p.id] !== j) ops.push({ col: 'projects', id: p.id, j, data: JSON.parse(j) });
   });
-  const gone = Object.keys(lastP).filter((id) => !seen[id]);
+  topics.forEach((t) => {
+    const j = JSON.stringify(clean(t)); seenT[t.id] = 1;
+    if (lastT[t.id] !== j) ops.push({ col: 'topics', id: t.id, j, data: JSON.parse(j) });
+  });
+  const gone = Object.keys(lastP).filter((id) => !seen[id]).map((id) => ({ col: 'projects', id }))
+    .concat(Object.keys(lastT).filter((id) => !seenT[id]).map((id) => ({ col: 'topics', id })));
   const sj = settingsJson(), sChanged = sj !== lastS;
   if (!ops.length && !gone.length && !sChanged) return;
   saving = true;
@@ -651,13 +873,13 @@ async function flush() {
     const stamp = firebase.firestore.FieldValue.serverTimestamp();
     for (let i = 0; i < Math.max(1, Math.ceil((ops.length + gone.length) / 400)); i++) {
       const b = db.batch();
-      ops.slice(i * 400, i * 400 + 400).forEach((o) => b.set(ucol('projects').doc(o.id), Object.assign(o.data, { updatedAt: stamp })));
-      gone.slice(Math.max(0, i * 400 - ops.length), Math.max(0, i * 400 - ops.length) + 400).forEach((id) => b.delete(ucol('projects').doc(id)));
+      ops.slice(i * 400, i * 400 + 400).forEach((o) => b.set(ucol(o.col).doc(o.id), Object.assign(o.data, { updatedAt: stamp })));
+      gone.slice(Math.max(0, i * 400 - ops.length), Math.max(0, i * 400 - ops.length) + 400).forEach((g) => b.delete(ucol(g.col).doc(g.id)));
       await b.commit();
     }
-    if (sChanged) await ucol('studio').doc('settings').set({ cals: JSON.parse(sj).cals, defView, cats: JSON.parse(sj).cats, updatedAt: stamp });
-    ops.forEach((o) => { lastP[o.id] = o.j; });
-    gone.forEach((id) => { delete lastP[id]; });
+    if (sChanged) { const o = JSON.parse(sj); await ucol('studio').doc('settings').set({ cals: o.cals, defView, cats: o.cats, subs: o.subs, topNext: o.topNext, updatedAt: stamp }); }
+    ops.forEach((o) => { (o.col === 'topics' ? lastT : lastP)[o.id] = o.j; });
+    gone.forEach((g) => { delete (g.col === 'topics' ? lastT : lastP)[g.id]; });
     lastS = sj;
   } catch (err) {
     toast('Could not save just now. Studio will try again.');
@@ -674,7 +896,7 @@ async function load() {
   $('stuLoad').textContent = 'Opening Studio...';
   try {
     const uidNow = currentUid;
-    const [snap, st] = await Promise.all([ucol('projects').get(), ucol('studio').doc('settings').get()]);
+    const [snap, st, tsnap] = await Promise.all([ucol('projects').get(), ucol('studio').doc('settings').get(), ucol('topics').get()]);
     projects = snap.docs.map((d) => Object.assign({ id: d.id }, d.data())).map((p) => {
       p.tasks = p.tasks || []; p.ms = p.ms || []; p.notes = p.notes || ''; p.desc = p.desc || '';
       p.status = p.status || 'Planned';
@@ -682,22 +904,31 @@ async function load() {
       delete p.updatedAt;
       return p;
     });
+    topics = tsnap.docs.map((d) => Object.assign({ id: d.id }, d.data())).map((t, i) => {
+      t.name = t.name || 'Topic'; t.themes = Array.isArray(t.themes) ? t.themes : []; t.subs = Array.isArray(t.subs) ? t.subs : [];
+      t.summary = t.summary || ''; t.pid = t.pid || null; t.no = +t.no || (i + 1); delete t.updatedAt; return t;
+    });
+    subs = {}; topNext = 1;
     CALS = [{ id: 'personal', name: 'Personal' }, { id: 'blog', name: 'Blog' }]; defView = 'all'; CATS = JSON.parse(JSON.stringify(DEFCATS));
     if (st.exists) {
       const v = st.data() || {};
       if (Array.isArray(v.cals) && v.cals.length) CALS = v.cals.map((c) => ({ id: String(c.id), name: String(c.name || 'Calendar') }));
       if (typeof v.defView === 'string') defView = v.defView;
       if (v.cats && typeof v.cats === 'object' && Object.keys(v.cats).length) CATS = v.cats;
+      if (v.subs && typeof v.subs === 'object') subs = v.subs;
+      if (+v.topNext) topNext = +v.topNext;
     }
     // a project that points at a calendar that no longer exists goes to the first one
     projects.forEach((p) => { if (!CALS.some((c) => c.id === p.cal)) p.cal = CALS[0].id; });
     if (!(defView === 'all' || CALS.some((c) => c.id === defView))) defView = 'all';
     calView = defView;
     lastP = {}; projects.forEach((p) => { lastP[p.id] = JSON.stringify(clean(p)); });
+    lastT = {}; topics.forEach((t) => { lastT[t.id] = JSON.stringify(clean(t)); });
     lastS = settingsJson();
     loadedUid = uidNow; loaded = true;
     $('stuLoad').style.display = 'none'; $('stuBody').style.display = 'block';
     render();
+    if (mode === 'top') drawTopics(); else topCount();
   } catch (err) {
     $('stuLoad').innerHTML = 'Could not open Studio. Check your internet, then <button type="button" id="stuRetry" style="color:#C8436F;font-weight:700;text-decoration:underline">try again</button>.';
     $('stuRetry').onclick = load;
@@ -716,9 +947,11 @@ function build() {
   root.innerHTML = `<div id="stuLoad" class="stu-load" style="display:none"></div>
   <div id="stuBody">
   <div class="top">
-    <div class="nav"><button class="icon" id="prev" aria-label="Previous month">&#8249;</button><h2 id="title"></h2><button class="icon" id="next" aria-label="Next month">&#8250;</button><button class="ghost" id="todayBtn">This month</button></div>
-    <button class="btn" id="newBtn">+ New project</button>
+    <div class="nav" id="navBox"><button class="icon" id="prev" aria-label="Previous month">&#8249;</button><h2 id="title"></h2><button class="icon" id="next" aria-label="Next month">&#8250;</button><button class="ghost" id="todayBtn">This month</button></div>
+    <div class="rt"><span class="sw" id="vsw"><button type="button" class="on" data-m="cal" title="Calendar">&#128197;<span class="lb2"> Calendar</span></button><button type="button" data-m="top" title="Topics">&#128161;<span class="lb2"> Topics</span> <small id="tcnt"></small></button></span>
+    <button class="btn" id="newBtn">+ New project</button></div>
   </div>
+  <div id="calPart">
   <div class="seg3" id="calSw"></div>
   <div id="calEd"></div>
   <button id="legBtn" type="button" style="background:none;border:0;padding:2px 2px 8px;font-size:12px;color:var(--mut);font-weight:500">Show legend &#8250;</button>
@@ -727,6 +960,9 @@ function build() {
   <div class="key" id="key" style="display:none"><span><i style="background:#EBD8E4"></i>Project duration</span><span><i style="background:#F7E1D2"></i>Publishing deadline</span><span id="stKey"></span></div>
   <div id="detail"></div>
   </div>
+  <div id="topPart" style="display:none"></div>
+  </div>
+  <div id="tpop" class="tpop" style="display:none"></div>
   <div class="overlay" id="ov"><div class="panel" id="panel"></div></div>
   <div class="toast" id="toast"></div>`;
   $('dow').innerHTML = DOW.map((d) => `<div>${d}</div>`).join('');
@@ -745,8 +981,8 @@ function open() {
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
   }
   if (typeof currentUid === 'undefined' || !currentUid) return;
-  if (loaded && loadedUid === currentUid) { render(); return; }
-  if (loadedUid && loadedUid !== currentUid) { projects = []; lastP = {}; closePanelQuiet(); }
+  if (loaded && loadedUid === currentUid) { render(); if (mode === 'top') drawTopics(); return; }
+  if (loadedUid && loadedUid !== currentUid) { projects = []; topics = []; lastP = {}; lastT = {}; closePanelQuiet(); }
   load();
 }
 function closePanelQuiet() { openId = null; if (root) { $('detail').innerHTML = ''; $('detail').classList.remove('show', 'anim'); } }
