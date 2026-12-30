@@ -86,3 +86,6 @@
 
 /* Goals: trophy beside the number when a goal was reached this month (30 Dec) */
 .trk-counts .trk-trophy{ font-style:normal; font-size:26px; margin-left:6px; vertical-align:-3px; }
+
+/* Money card: the thin progress bar must not stretch tall inside a column card (30 Dec) */
+.trk-card > .trk-bar{ flex:none; height:10px; }
