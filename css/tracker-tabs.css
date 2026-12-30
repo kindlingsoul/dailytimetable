@@ -83,3 +83,6 @@
 .trk-info{ position:relative; display:inline-grid; place-items:center; width:20px; height:20px; margin-left:8px; padding:0; border-radius:50%; border:1.5px solid var(--trk-pink); background:#fff; color:var(--trk-pink); font:italic 700 12px Georgia,serif; cursor:pointer; vertical-align:middle; }
 .trk-info .trk-info-pop{ display:none; position:absolute; left:0; top:26px; z-index:30; width:250px; max-width:70vw; padding:8px 10px; border-radius:10px; background:#3D2A31; color:#fff; font:400 12px/1.4 'Inter',sans-serif; font-style:normal; text-align:left; white-space:normal; box-shadow:0 4px 14px rgba(0,0,0,.25); }
 .trk-info:hover .trk-info-pop, .trk-info.open .trk-info-pop{ display:block; }
+
+/* Goals: trophy beside the number when a goal was reached this month (30 Dec) */
+.trk-counts .trk-trophy{ font-style:normal; font-size:26px; margin-left:6px; vertical-align:-3px; }

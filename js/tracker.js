@@ -1336,7 +1336,7 @@
       <div class="trk-head"><h2>Goals</h2>${(addingGoal || eg) ? '' : `<button type="button" class="trk-btn-outline" data-act="gadd" ${goalsAddedThisMonth() >= MAX_GOALS_PER_MONTH ? 'disabled title="10 goals added this month"' : ''}>+ Add goal</button>`}</div>
       <div class="trk-counts">
         <span><b>${inProgress}</b>in progress</span>
-        <span class="gold"><b>${reachedMonth}</b>reached this month</span>
+        <span><b>${reachedMonth}${reachedMonth > 0 ? '<i class="trk-trophy">🏆</i>' : ''}</b>reached this month</span>
         <span><b>${reachedAll}</b>reached in total</span>
       </div>
       <p class="trk-note">${goalsAddedThisMonth()} of ${MAX_GOALS_PER_MONTH} new goals used this month.</p>
