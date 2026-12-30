@@ -1076,6 +1076,7 @@
       const nm = $('trkSlimName'); if (nm) nm.textContent = PAGE_NAMES[page] || '';
     }
     if (page === 4 && window.Finance) Finance.open();   // read the Finance data only when you open that tab
+    if (page === 5) renderSummary();   // refresh Summary each time it opens, so new Finance entries (savings, spending) show up
   }
 
   function renderBalance() {
