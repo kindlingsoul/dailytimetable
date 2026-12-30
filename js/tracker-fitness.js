@@ -72,7 +72,7 @@ window.TrkFitness = function (c) {
     if (act === 'fit-refresh') { if (state !== 'loading') load(); return; }
     const key = b && b.dataset && b.dataset.key;
     if (act === 'fit-view') { view = (b.dataset.view === 'week' || b.dataset.view === 'month') ? b.dataset.view : 'day'; weekOff = 0; editing = null; render(); return; }
-    if (act === 'fit-prev') { weekOff = Math.min(weekOff + 1, 24); render(); return; }
+    if (act === 'fit-prev') { weekOff = Math.min(weekOff + 1, 26); render(); return; }
     if (act === 'fit-next') { weekOff = Math.max(weekOff - 1, 0); render(); return; }
     if (act === 'fit-goal-achieve') {
       const wNow = latestWeight();
@@ -187,26 +187,28 @@ window.TrkFitness = function (c) {
     return Number(v);
   }
 
-  // The periods drawn on the cards, depending on the Day | Week | Month switch.
+  // The periods drawn on the cards, depending on the Day | Week | Month switch. Labels may hold <br> (they are built here, never from saved data).
+  const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const ddmm = (d) => d.slice(8, 10) + '/' + d.slice(5, 7);
   function periods(today) {
     const thisMon = mondayOf(today);
-    if (view === 'day') {
-      const m = addDays(thisMon, -7 * weekOff);
-      return datesIn(m, addDays(m, 6)).map(d => ({ label: short(d), tip: niceDay(d), days: d > today ? [] : [d], future: d > today }));
+    if (view === 'day') {   // the last 7 days, ending today (or 7 days earlier for each arrow press)
+      const e = addDays(today, -7 * weekOff);
+      return datesIn(addDays(e, -6), e).map(d => ({ label: WD[dow(d)] + '<br>' + ddmm(d), tip: niceDay(d), days: [d], future: false }));
     }
     if (view === 'week') {
       const out = [];
       for (let w = 7; w >= 0; w--) {
         const m = addDays(thisMon, -7 * w);
-        out.push({ label: shortDate(m), tip: 'Week of ' + shortDate(m), days: datesIn(m, addDays(m, 6)).filter(d => d <= today) });
+        out.push({ label: shortDate(m).replace(/ /g, '\u00a0') + '<br>' + m.slice(2, 4), tip: 'Week of ' + shortDate(m), days: datesIn(m, addDays(m, 6)).filter(d => d <= today) });
       }
       return out;
     }
     const t = dateOf(today), out = [];
     for (let k = 5; k >= 0; k--) {
-      const s = new Date(t.getFullYear(), t.getMonth() - k, 1), e = new Date(s.getFullYear(), s.getMonth() + 1, 0);
+      const s0 = new Date(t.getFullYear(), t.getMonth() - k, 1), e = new Date(s0.getFullYear(), s0.getMonth() + 1, 0);
       const last = isoOf(e) < today ? isoOf(e) : today;
-      out.push({ label: s.toLocaleDateString('en-GB', { month: 'short' }), tip: s.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) + (k === 0 ? ' (so far)' : ''), days: datesIn(isoOf(s), last) });
+      out.push({ label: s0.toLocaleDateString('en-GB', { month: 'short' }).slice(0, 3) + ' ' + String(s0.getFullYear()).slice(2), tip: s0.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) + (k === 0 ? ' (so far)' : ''), days: datesIn(isoOf(s0), last) });
     }
     return out;
   }
@@ -229,7 +231,7 @@ window.TrkFitness = function (c) {
         <div class="fit-bar${hit ? ' hit' : ''}${i.v == null ? ' none' : ''}" style="height:calc((100% - 14px) * ${p.toFixed(3)})"></div></div>`;
     }).join('');
     const line = goal ? `<div class="fit-target" style="bottom:calc((100% - 14px) * ${(goal / top).toFixed(3)})"><em>${esc(goalLabel)}</em></div>` : '';
-    return `<div class="fit-plot">${line}<div class="fit-bars">${cols}</div></div><div class="fit-days">${items.map(i => `<span class="fit-day">${esc(i.label)}</span>`).join('')}</div>`;
+    return `<div class="fit-plot">${line}<div class="fit-bars">${cols}</div></div><div class="fit-days">${items.map(i => `<span class="fit-day">${i.label}</span>`).join('')}</div>`;
   }
 
   // A sparkle star for a weight goal you reached.
@@ -239,47 +241,93 @@ window.TrkFitness = function (c) {
     return p.join(' ');
   }
 
-  // A line through one point per period. With a goal: the gap to the goal is shaded and a dashed target line is drawn.
-  // `stars` = weight goals you reached (each drawn as a gold star on the day you reached it).
+  // A line with one point per period, drawn with plain HTML so the dashed line, labels and dots keep the same size on any screen.
+  // With a goal: the gap to the goal is shaded and a dashed target line is drawn. `stars` = weight goals you reached.
   function lineChart(pts, dp, unit, goal, plain, every, nm, stars) {
     const real = pts.filter(p => p.v != null);
     if (!real.length) return '';
     const all = real.map(p => p.v).concat(goal ? [goal] : []);
     let lo = Math.min(...all), hi = Math.max(...all);
     const pad = (hi - lo) * 0.15 || 1; lo -= pad; hi += pad;
-    const span = hi - lo, n = pts.length - 1;
-    const X = (i) => 10 + i * (220 / n), Y = (v) => 52 - ((v - lo) / span) * 44;
-    const coords = pts.map((p, i) => p.v == null ? null : [X(i), Y(p.v)]).filter(Boolean);
-    const line = coords.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
-    const base = goal ? Y(goal).toFixed(1) : 56;
-    const area = `${coords[0][0].toFixed(1)},${base} ${line} ${coords[coords.length - 1][0].toFixed(1)},${base}`;
-    const avgAll = avg(real.map(p => p.v));
-    const r = pts.length > 12 ? 2.2 : 3, hw = Math.max(6, 220 / n);
+    const span = hi - lo, N = pts.length;
+    const fx = (i) => (i + 0.5) / N * 100, fy = (v) => (v - lo) / span;
+    const at = (frac) => `calc(8px + (100% - 16px) * ${frac.toFixed(3)})`;
+    const co = pts.map((p, i) => p.v == null ? null : { x: fx(i), y: 100 - fy(p.v) * 100, i, p }).filter(Boolean);
+    const poly = co.map(c => c.x.toFixed(2) + ',' + c.y.toFixed(2)).join(' ');
+    const baseY = goal ? 100 - fy(goal) * 100 : 100;
+    const area = `${co[0].x.toFixed(2)},${baseY.toFixed(2)} ${poly} ${co[co.length - 1].x.toFixed(2)},${baseY.toFixed(2)}`;
+    const avgv = avg(real.map(p => p.v));
+    const starAt = new Map();
+    (stars || []).forEach(st => { const i = pts.findIndex(p => p.v != null && (p.isos || []).indexOf(st.date) >= 0); if (i >= 0) starAt.set(i, st); });
+    const dots = co.map(c => starAt.has(c.i)
+      ? `<span class="fit-starpt" style="left:${c.x.toFixed(2)}%;top:${at(c.y / 100)}"><svg viewBox="-12 -12 24 24" width="24" height="24"><polygon points="${sparkle(0, 0)}"/></svg></span>`
+      : `<span class="fit-dot" style="left:${c.x.toFixed(2)}%;top:${at(c.y / 100)}"></span>`).join('');
     const hits = pts.map((p, i) => {
       if (p.v == null) return '';
       let t = p.tip + ': ' + fmt(p.v, dp) + ' ' + nm;
-      if (goal) { const gap = p.v - goal; t += Math.abs(gap) < 0.05 ? ' · right on your goal' : ' · ' + fmt(Math.abs(gap), dp) + ' ' + nm + (gap > 0 ? ' above' : ' below') + ' your goal of ' + fmt(goal, dp); }
+      if (starAt.has(i)) { const st = starAt.get(i); t = 'Goal reached on ' + longDate(st.date) + ': ' + fmt(st.from, 1) + ' → ' + fmt(st.to, 1) + ' kg · ' + t; }
+      else if (goal) { const gap = p.v - goal; t += Math.abs(gap) < 0.05 ? ' · right on your goal' : ' · ' + fmt(Math.abs(gap), dp) + ' ' + nm + (gap > 0 ? ' above' : ' below') + ' your goal of ' + fmt(goal, dp); }
       else { const prev = pts.slice(0, i).reverse().find(q => q.v != null); if (prev) { const ch = p.v - prev.v; t += ' · ' + (Math.abs(ch) < 0.05 ? 'same as' : fmt(Math.abs(ch), dp) + (ch > 0 ? ' higher than' : ' lower than')) + ' the previous reading'; } }
-      return `<rect class="fit-hit" x="${(X(i) - hw / 2).toFixed(1)}" y="0" width="${hw.toFixed(1)}" height="60" data-tip="${esc(t)}"/>`;
+      return `<div class="fit-hitcol" style="left:${fx(i).toFixed(2)}%;width:${(100 / N).toFixed(2)}%" data-tip="${esc(t)}"></div>`;
     }).join('');
-    let starSvg = ''; const skip = new Set();
-    (stars || []).forEach(st => {
-      const i = pts.findIndex(p => p.v != null && (p.isos || []).indexOf(st.date) >= 0);
-      if (i < 0) return;
-      const x = X(i), y = Y(pts[i].v);
-      skip.add(x.toFixed(1) + ',' + y.toFixed(1));
-      starSvg += `<polygon class="fit-star" points="${sparkle(x, y)}"/><rect class="fit-hit" x="${(x - 10).toFixed(1)}" y="${Math.max(0, y - 12).toFixed(1)}" width="20" height="22" data-tip="${esc('Goal reached on ' + longDate(st.date) + ': ' + fmt(st.from, 1) + ' → ' + fmt(st.to, 1) + ' kg')}"/>`;
-    });
-    const dots = coords.filter(([x, y]) => !skip.has(x.toFixed(1) + ',' + y.toFixed(1))).map(([x, y]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}"/>`).join('');
-    const al = plain ? `<line class="fit-avgline" x1="6" x2="234" y1="${Y(avgAll).toFixed(1)}" y2="${Y(avgAll).toFixed(1)}"/><text class="fit-avgtxt" x="234" y="${(Y(avgAll) - 3).toFixed(1)}" text-anchor="end">average ${fmt(avgAll, dp)}</text>` : '';
-    const gl = goal ? `<line class="fit-goalline" x1="6" x2="234" y1="${Y(goal).toFixed(1)}" y2="${Y(goal).toFixed(1)}"/><text class="fit-goaltxt" x="234" y="${(Y(goal) - 3).toFixed(1)}" text-anchor="end">Goal ${fmt(goal, dp)}</text>` : '';
-    const ticks = pts.map((p, i) => ((n - i) % every === 0) ? `<span style="left:${(X(i) / 240 * 100).toFixed(2)}%${i === n ? ';transform:translateX(-85%)' : ''}">${esc(p.label)}</span>` : '').join('');
-    return `<svg class="fit-line" viewBox="0 0 240 60" role="img" aria-label="Readings">${plain ? '' : `<polygon class="fit-area${goal ? ' gap' : ''}" points="${area}"/>`}${al}<polyline points="${line}"/>${gl}${dots}${hits}${starSvg}</svg>
-      <div class="fit-xaxis">${ticks}</div>`;
+    const ticks = pts.map((p, i) => ((N - 1 - i) % every === 0) ? `<span style="left:${fx(i).toFixed(2)}%">${p.label}</span>` : '').join('');
+    return `<div class="fit-plot fit-lineplot">
+      ${goal ? `<div class="fit-target" style="bottom:${at(fy(goal))}"><em>Goal ${fmt(goal, dp)}</em></div>` : ''}
+      ${plain ? `<div class="fit-target fit-avg" style="bottom:${at(fy(avgv))}"><em>average ${fmt(avgv, dp)}</em></div>` : ''}
+      <svg class="fit-lsvg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${plain ? '' : `<polygon class="fit-area${goal ? ' gap' : ''}" points="${area}"/>`}<polyline points="${poly}"/></svg>
+      ${dots}${hits}</div><div class="fit-xaxis${view !== 'month' ? ' two' : ''}">${ticks}</div>`;
   }
+
+  // Put each dashed-line label (Goal ..., average ...) where the data does not cross it, and keep bar numbers off the dashed line.
+  function placeLabels(root) {
+    const hit = (a, b) => a.left < b.right + 1 && a.right > b.left - 1 && a.top < b.bottom + 1 && a.bottom > b.top - 1;
+    (root || document).querySelectorAll('.fit-plot').forEach(plot => {
+      const ems = [...plot.querySelectorAll('.fit-target em')]; if (!ems.length) return;
+      const pr = plot.getBoundingClientRect(); if (!pr.width) return;
+      const lineR = [...plot.querySelectorAll('.fit-target')].map(l => l.getBoundingClientRect());
+      plot.querySelectorAll('.fit-col').forEach(col => {
+        const v = col.querySelector('.fit-val'); if (!v) return; v.style.transform = '';
+        if (!v.textContent.trim()) return;
+        const g = document.createRange(); g.selectNodeContents(v); const r = g.getBoundingClientRect();
+        const cut = lineR.find(l => r.top < l.bottom + 2 && r.bottom > l.top - 2); if (!cut) return;
+        const bar = col.querySelector('.fit-bar').getBoundingClientRect();
+        const up = (cut.top - 3) - r.bottom, down = (cut.bottom + 3) - r.top;
+        const clear = (dy) => !lineR.some(l => r.top + dy < l.bottom + 2 && r.bottom + dy > l.top - 2);
+        if (clear(up)) v.style.transform = 'translateY(' + up + 'px)';
+        else if (bar.bottom >= r.bottom + down && clear(down)) v.style.transform = 'translateY(' + down + 'px)';
+      });
+      const obs = [];
+      plot.querySelectorAll('.fit-bar:not(.none)').forEach(b => obs.push(b.getBoundingClientRect()));
+      plot.querySelectorAll('.fit-val').forEach(v => { if (v.textContent.trim()) { const g = document.createRange(); g.selectNodeContents(v); obs.push(g.getBoundingClientRect()); } });
+      const dots = [...plot.querySelectorAll('.fit-dot,.fit-starpt')].map(d => { const r = d.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2 }; }).sort((a, b) => a.x - b.x);
+      dots.forEach(d => obs.push({ left: d.x - d.r, right: d.x + d.r, top: d.y - d.r, bottom: d.y + d.r }));
+      for (let i = 0; i < dots.length - 1; i++) { const a = dots[i], b = dots[i + 1], n = Math.max(1, Math.ceil((b.x - a.x) / 3)); for (let k = 1; k < n; k++) { const x = a.x + (b.x - a.x) * k / n, y = a.y + (b.y - a.y) * k / n; obs.push({ left: x - 1.5, right: x + 1.5, top: y - 1.5, bottom: y + 1.5 }); } }
+      const lines = [...plot.querySelectorAll('.fit-target')];
+      const setPos = (em, off, v) => { em.style.left = 'auto'; em.style.right = off + 'px'; if (v === 'a') { em.style.top = 'auto'; em.style.bottom = '2px'; } else if (v === 'c') { em.style.top = 'auto'; em.style.bottom = '16px'; } else { em.style.bottom = 'auto'; em.style.top = '2px'; } };
+      ems.forEach(em => {
+        const others = lines.filter(l => l !== em.parentElement).map(l => { const r = l.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top - 1, bottom: r.top + 2 }; });
+        let best = { off: 0, v: 'a' }, bestN = 1e9;
+        const W = pr.width, ew = em.offsetWidth || 40;
+        outer: for (let k = 0; k <= 12; k++) {
+          const off = Math.round((W - ew) * k / 12);
+          for (const v of ['a', 'b', 'c']) {
+            setPos(em, off, v);
+            const r = em.getBoundingClientRect();
+            let n = 0; for (const o of obs.concat(others)) if (hit(r, o)) n++;
+            if (r.top < pr.top - 2 || r.bottom > pr.bottom + 2) n += 0.5;
+            if (n < bestN) { bestN = n; best = { off, v }; }
+            if (n === 0) break outer;
+          }
+        }
+        setPos(em, best.off, best.v);
+        obs.push(em.getBoundingClientRect());
+      });
+    });
+  }
+  let labelObserver = null;
   const rangeTip = (pts, dp, u) => {
     const r = pts.filter(p => p.v != null).map(p => p.v);
-    return 'Lowest ' + fmt(Math.min(...r), dp) + u + ' · Highest ' + fmt(Math.max(...r), dp) + u + ' · ' + (view === 'day' ? 'daily, this week' : view === 'week' ? 'weekly average, last 8 weeks' : 'monthly average, last 6 months');
+    return 'Lowest ' + fmt(Math.min(...r), dp) + u + ' · Highest ' + fmt(Math.max(...r), dp) + u + ' · ' + (view === 'day' ? 'daily, last 7 days' : view === 'week' ? 'weekly average, last 8 weeks' : 'monthly average, last 6 months');
   };
 
   // The little goal strip at the bottom of a card: shows progress, or the edit box (opened by double-tap).
@@ -326,11 +374,12 @@ window.TrkFitness = function (c) {
     }
 
     const P = periods(today);
-    const periodTxt = view === 'day' ? 'this week' : view === 'week' ? 'last 8 weeks' : 'last 6 months';
+    const periodTxt = view === 'day' ? 'last 7 days' : view === 'week' ? 'last 8 weeks' : 'last 6 months';
     const unitWord = view === 'day' ? 'this week' : view === 'week' ? 'This week' : 'This month';
     const seg = `<div class="fit-seg" role="group" aria-label="Show by">${['day', 'week', 'month'].map(v => `<button type="button" data-act="fit-view" data-view="${v}" aria-pressed="${view === v}">${v[0].toUpperCase() + v.slice(1)}</button>`).join('')}</div>`;
+    const endD = addDays(today, -7 * weekOff);
     const nav = view === 'day'
-      ? `<div class="fit-nav"><button type="button" data-act="fit-prev" aria-label="Earlier week"${weekOff >= 24 ? ' disabled' : ''}>‹</button><span>${esc(shortDate(addDays(mondayOf(today), -7 * weekOff)))} to ${esc(shortDate(addDays(mondayOf(today), -7 * weekOff + 6)))}${weekOff === 0 ? ' (this week)' : ''}</span><button type="button" data-act="fit-next" aria-label="Later week"${weekOff === 0 ? ' disabled' : ''}>›</button></div>`
+      ? `<div class="fit-nav"><button type="button" data-act="fit-prev" aria-label="Earlier 7 days"${weekOff >= 26 ? ' disabled' : ''}>‹</button><span>${esc(ddmm(addDays(endD, -6)))} to ${esc(ddmm(endD))}${weekOff === 0 ? ' (last 7 days)' : ''}</span><button type="button" data-act="fit-next" aria-label="Later 7 days"${weekOff === 0 ? ' disabled' : ''}>›</button></div>`
       : `<div class="fit-nav"><span class="fit-nav-note">${view === 'week' ? 'Last 8 weeks' : 'Last 6 months'}</span></div>`;
     const switchRow = `<div class="fit-switch">${seg}${nav}</div>`;
 
@@ -413,7 +462,7 @@ window.TrkFitness = function (c) {
       const left = Math.abs(wLatest - gW);
       const tot = wStart != null ? Math.abs(wStart - gW) : 0;
       const reached = wStart != null ? (wStart > gW ? wLatest <= gW : wLatest >= gW) : left < 0.1;
-      const pct = reached ? 100 : (tot > 0 ? (1 - left / tot) * 100 : 0);
+      const pct = reached ? 100 : (tot > 0 ? Math.max(0, (1 - left / tot) * 100) : 0);
       if (reached) {
         wtProg = `<div class="fit-goal-prog"><div class="trk-bar fit-gold"><span style="width:100%"></span></div><span><b class="fit-reached">Goal reached! 🎉</b> ${wStart != null ? fmt(wStart, 1) + ' → ' : ''}${fmt(gW, 1)} kg</span></div>
           <button type="button" class="trk-btn-ghost" data-act="fit-goal-achieve">Mark as achieved</button>`;
@@ -427,6 +476,8 @@ window.TrkFitness = function (c) {
       : empty('Weight', 'latest', 'No weigh-ins in this period. Weigh in on a Garmin scale, or add one in Garmin Connect');
 
     el.innerHTML = head + switchRow + `<div class="trk-fit-grid">${topCard}${activeCard}${stepsCard}${sleepCard}${hrCard}${wtCard}</div>`;
+    requestAnimationFrame(() => placeLabels(el));
+    if (!labelObserver && window.ResizeObserver) { labelObserver = new ResizeObserver(() => placeLabels(el)); labelObserver.observe(el); }
   }
 
   function data() { return { state, days, lastSync, goals }; }

@@ -10,6 +10,7 @@
 .fit-plot{ position:relative; height:120px; margin-top:6px; }
 .fit-bars{ position:absolute; inset:0; display:flex; align-items:flex-end; gap:6px; }
 .fit-col{ flex:1 1 0; min-width:0; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:2px; }
+.fit-bars{ -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
 .fit-bar{ width:100%; max-width:34px; background:#E9A9BD; border-radius:6px 6px 2px 2px; min-height:0; }
 .fit-bar.hit{ background:#D9A93C; }
 .fit-bar.none{ background:transparent; }
@@ -18,10 +19,6 @@
 .fit-day{ flex:1 1 0; min-width:0; text-align:center; font-size:11px; line-height:1.15; color:var(--trk-muted,#7A6A70); white-space:normal; }
 .fit-target{ position:absolute; left:0; right:0; border-top:2px dashed #C9446F; z-index:2; pointer-events:none; }
 .fit-target em{ position:absolute; right:0; bottom:2px; font-style:normal; font-size:10px; font-weight:600; color:#C9446F; background:rgba(255,255,255,.85); padding:0 4px; border-radius:4px; }
-.fit-line{ width:100%; height:auto; display:block; margin-top:4px; }
-.fit-line polyline{ fill:none; stroke:#D9738F; stroke-width:2.5; stroke-linejoin:round; stroke-linecap:round; }
-.fit-line circle{ fill:#D9A93C; }
-.fit-range{ display:flex; justify-content:space-between; font-size:11px; color:var(--trk-muted,#7A6A70); }
 .fit-top{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; }
 .fit-top li{ display:flex; justify-content:space-between; gap:8px; font-size:14px; }
 .fit-top li span{ color:var(--trk-muted,#7A6A70); font-size:12px; text-align:right; }
@@ -47,23 +44,15 @@
 .fit-goal-clear{ border:0; background:none; color:#B3243B; font-size:12px; text-decoration:underline; cursor:pointer; }
 
 .fit-area{ fill:rgba(217,115,143,.18); stroke:none; }
-.fit-goalline{ stroke:#C9446F; stroke-width:1.5; stroke-dasharray:4 3; }
-.fit-goaltxt{ font-size:8px; font-weight:600; fill:#C9446F; }
 .fit-area.gap{ fill:rgba(201,68,111,.22); }
-.fit-avgline{ stroke:#9C8A90; stroke-width:1.2; stroke-dasharray:3 3; }
-.fit-avgtxt{ font-size:8px; fill:#7A6A70; }
 
 /* hover / tap-and-hold tooltip */
 #fitTip{ position:fixed; z-index:9999; max-width:240px; padding:7px 10px; border-radius:10px; background:#3D2A31; color:#fff; font-size:12px; line-height:1.4; pointer-events:none; box-shadow:0 4px 14px rgba(0,0,0,.25); }
 #fitTip[hidden]{ display:none; }
-.fit-hit{ fill:transparent; cursor:crosshair; }
 .fit-col[data-tip]{ cursor:crosshair; }
-.fit-line, .fit-bars{ -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
 
 .fit-goalcard{ -webkit-user-select:none; user-select:none; touch-action:manipulation; }
 .fit-goalcard .fit-goal-edit{ user-select:auto; -webkit-user-select:auto; }
-.fit-xaxis{ position:relative; height:14px; margin-top:2px; }
-.fit-xaxis span{ position:absolute; top:0; transform:translateX(-50%); font-size:9px; color:var(--trk-muted,#7A6A70); white-space:nowrap; }
 
 /* Day | Week | Month switch */
 .fit-switch{ display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin:6px 0 12px; }
@@ -76,14 +65,31 @@
 .fit-nav-note{ color:var(--trk-muted,#7A6A70); font-weight:500; }
 
 /* weight goal: reached, achieved star, past goals */
-.fit-line{ overflow:visible; }
-.fit-star{ fill:#FFF0B8; stroke:#D9A93C; stroke-width:1.1; stroke-linejoin:round; }
 .fit-gold span{ background:#D9A93C !important; }
 .fit-reached{ color:#7A5A12; }
 .fit-past{ margin-top:8px; font-size:12px; color:var(--trk-muted,#7A6A70); }
 .fit-past summary{ cursor:pointer; font-weight:600; color:#C9446F; }
 .fit-past ul{ margin:6px 0 0; padding-left:18px; }
-.fit-avgtxt, .fit-goaltxt{ paint-order:stroke; stroke:#fff; stroke-width:3px; }
 
 /* keep cards inside the screen (no sideways scroll) */
 .trk-fit-grid > *{ min-width:0; }
+
+/* Fitness page: pink page, white cards (like the preview) */
+#trkFitnessPage{ background:#FFF5F7; }
+#trkFitnessPage .trk-fit-card{ background:#fff; }
+
+/* line charts (Weight, Resting heart rate): plain HTML so every dashed line and label has the same size everywhere */
+.fit-lineplot{ height:96px; -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
+.fit-lsvg{ position:absolute; left:0; top:8px; width:100%; height:calc(100% - 16px); overflow:visible; }
+.fit-lsvg polyline{ fill:none; stroke:#D9738F; stroke-width:2.5; stroke-linejoin:round; stroke-linecap:round; vector-effect:non-scaling-stroke; }
+.fit-lsvg polygon{ vector-effect:non-scaling-stroke; }
+.fit-dot{ position:absolute; width:8px; height:8px; margin:-4px 0 0 -4px; border-radius:50%; background:#D9A93C; z-index:3; pointer-events:none; }
+.fit-starpt{ position:absolute; width:24px; height:24px; margin:-12px 0 0 -12px; z-index:4; pointer-events:none; }
+.fit-starpt polygon{ fill:#FFF0B8; stroke:#D9A93C; stroke-width:1.2; stroke-linejoin:round; }
+.fit-hitcol{ position:absolute; top:0; bottom:0; transform:translateX(-50%); z-index:5; cursor:crosshair; }
+.fit-target.fit-avg{ border-top:2px dashed #9C8A90; }
+.fit-target.fit-avg em{ color:#7A6A70; }
+.fit-xaxis{ position:relative; height:16px; margin-top:3px; }
+.fit-xaxis.two{ height:30px; }
+.fit-xaxis span{ position:absolute; top:0; transform:translateX(-50%); font-size:11px; line-height:1.15; text-align:center; color:var(--trk-muted,#7A6A70); white-space:nowrap; }
+.fit-day{ font-size:10.5px; }

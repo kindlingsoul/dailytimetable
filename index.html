@@ -4,25 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Daily Timetable</title>
-<link rel="manifest" href="manifest.json"><!-- app icon + install -->
-<link rel="icon" href="favicon.ico" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<meta name="theme-color" content="#E4709A">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Timetable">
 <link rel="stylesheet" href="css/timetable.css?v=2026-12-27a">
-<link rel="stylesheet" href="css/tracker.css?v=2026-12-27b"><!-- TRACKER -->
+<link rel="stylesheet" href="css/tracker.css?v=2026-12-27a"><!-- TRACKER -->
 <link rel="stylesheet" href="css/theme.css?v=2026-12-27a"><!-- pink and gold theme -->
 <link rel="stylesheet" href="css/tracker-tabs.css?v=2026-12-27f"><!-- TRACKER: tab row, coin chip, phone fixes -->
 <link rel="stylesheet" href="css/finance.css?v=2026-12-21c"><!-- TRACKER: Finance tab -->
-<link rel="stylesheet" href="css/shades.css?v=2026-12-30b"><!-- background shades -->
-<link rel="stylesheet" href="css/collapse.css?v=2026-12-27b">
-<link rel="stylesheet" href="css/gcal.css?v=2026-12-29b"><!-- Google Calendar view -->
-<link rel="stylesheet" href="css/studio.css?v=2026-12-30b"><!-- Studio page -->
-<link rel="stylesheet" href="css/dates.css?v=2026-12-29k"><!-- dd/mm/yyyy date boxes -->
+<link rel="stylesheet" href="css/shades.css?v=2026-12-27h"><!-- background shades -->
+<link rel="stylesheet" href="css/collapse.css?v=2026-12-27b"><!-- foldable calendar + to-do -->
 <link rel="stylesheet" href="css/todo-pen.css?v=2026-12-27b"><!-- To Do pen icon -->
-<link rel="stylesheet" href="css/fitness.css?v=2026-12-27n"><!-- Fitness page (Garmin) -->
+<link rel="stylesheet" href="css/fitness.css?v=2026-12-30a"><!-- Fitness page (Garmin) -->
 </head>
 <body>
 
@@ -54,9 +44,6 @@
           <!-- MAIN SETTINGS VIEW -->
           <div class="settings-view" id="settingsMainView">
             <h3>Settings</h3>
-            <button type="button" class="settings-menu-row" id="openGeneralBtn">
-              <span>General</span><span class="chevron">&#8250;</span>
-            </button>
             <button type="button" class="settings-menu-row" id="openCategoryMenuBtn">
               <span>Category</span><span class="chevron">&#8250;</span>
             </button>
@@ -108,34 +95,6 @@
             </div>
           </div>
 
-          <!-- GENERAL (Google Calendar controls live here) -->
-          <div class="settings-view" id="settingsGeneralView" style="display:none;">
-            <button type="button" class="settings-back" id="backFromGeneralBtn">&#8249; Settings</button>
-            <h3>General</h3>
-            <button type="button" class="gcal-head" id="gcalHead"><span>CALENDAR CONTROLS</span><span class="gcal-arrow" id="gcalArrow">&#8250;</span></button>
-            <div id="gcalBody" style="display:none;">
-              <div class="gcal-btns">
-                <button type="button" class="secondary" id="gcalSyncBtn">&#8635; Sync now</button>
-                <button type="button" class="secondary" id="gcalAddBtn">+ Add calendar</button>
-              </div>
-              <div class="gcal-types">Calendar types <span class="gcal-info" tabindex="0">i<span class="gcal-tip">View only. Tick an email to show its calendar. Sync now updates the ticked ones. First time only, Google asks you to allow it.</span></span></div>
-              <div class="gcal-list">
-                <button type="button" class="gcal-row gcal-grp" id="gcalGoogleRow"><span class="gcal-logo">G</span><span class="gcal-gn">Google</span><span class="gcal-arrow" id="gcalGArrow">&#8250;</span></button>
-                <div id="gcalAccts" style="display:none;"></div>
-                <div class="gcal-row gcal-dim"><span class="gcal-logo o">O</span><span class="gcal-gn">Outlook</span><small>coming later</small></div>
-              </div>
-              <p class="settings-hint" id="gcalMsg" style="margin-top:8px;"></p>
-            </div>
-          </div>
-
-          <!-- CATEGORY > GOOGLE COLOUR MATCHING -->
-          <div class="settings-view" id="settingsGoogleColoursView" style="display:none;">
-            <button type="button" class="settings-back" id="backFromGColoursBtn">&#8249; Category</button>
-            <h3>Google colour matching</h3>
-            <p class="settings-hint">Colour an event in Google, and it shows here in the category you pick. For events with no colour, start the title with a category name, like "Work: team call".</p>
-            <ul class="gcal-colour-list" id="gcalColourList"></ul>
-          </div>
-
           <!-- CATEGORY SUB-MENU -->
           <div class="settings-view" id="settingsCategoryMenuView" style="display:none;">
             <button type="button" class="settings-back" id="backFromCategoryMenuBtn">&#8249; Settings</button>
@@ -145,9 +104,6 @@
             </button>
             <button type="button" class="settings-menu-row" id="openCategoryCreateBtn">
               <span>Create new category</span><span class="chevron">&#8250;</span>
-            </button>
-            <button type="button" class="settings-menu-row" id="openGColoursBtn">
-              <span>Google colour matching</span><span class="chevron">&#8250;</span>
             </button>
           </div>
 
@@ -172,10 +128,6 @@
                 <input type="color" id="categoryFormColorInput" value="#3B6EA5">
               </span>
             </div>
-            <div class="field" style="margin-bottom:6px;" id="gcalFormField">
-              <label>Matches Google colour (optional)</label>
-              <div class="gcal-swrow" id="gcalFormSw"></div>
-            </div>
             <p class="recurring-error" id="categoryFormError"></p>
             <div class="settings-actions">
               <button class="secondary" id="categoryFormCancelBtn">Cancel</button>
@@ -191,7 +143,6 @@
   <!-- TRACKER: Timetable | Tracker switch (added for the habit tracker) -->
   <div class="view-switch" id="viewSwitch" role="tablist" aria-label="Views">
     <button type="button" role="tab" data-view="timetable" aria-selected="true">Timetable</button>
-    <button type="button" role="tab" data-view="studio" aria-selected="false">Studio</button>
     <button type="button" role="tab" data-view="tracker" aria-selected="false">Tracker</button>
   </div>
 
@@ -384,9 +335,6 @@
   <!-- TRACKER: filled in by js/tracker.js -->
   <div id="trackerSection" style="display:none;"></div>
 
-  <!-- STUDIO: filled in by js/studio.js -->
-  <div id="studioSection" style="display:none;"></div>
-
   <!-- ================= WEEK VIEW ================= -->
   <div id="weekViewSection" style="display:none;">
     <div class="week-view-header">
@@ -521,17 +469,13 @@ personal use) so your data follows you across every device.
 <!-- TRACKER: habit tracker and repeating to-dos (must load after the script above) -->
 <script src="js/sg-calendar.js?v=2026-12-21b"></script>
 <script src="js/task-repeats.js?v=2026-12-21b"></script>
-<script src="js/finance.js?v=2026-12-27c"></script>
-<script src="js/tracker-summary.js?v=2026-12-27i"></script>
-<script src="js/tracker-fitness.js?v=2026-12-27r"></script><!-- Fitness page (Garmin) -->
-<script src="js/tracker.js?v=2026-12-30b"></script>
-<script src="js/shades.js?v=2026-12-30b"></script><!-- background shades (must load after timetable.js) -->
-<script src="js/gcal-config.js?v=2026-12-29b"></script><!-- Google Calendar client id (safe to be public) -->
-<script src="js/gcal.js?v=2026-12-29b"></script><!-- Google Calendar view (after shades.js) -->
+<script src="js/finance.js?v=2026-12-27a"></script>
+<script src="js/tracker-summary.js?v=2026-12-27h"></script>
+<script src="js/tracker-fitness.js?v=2026-12-30a"></script><!-- Fitness page (Garmin) -->
+<script src="js/tracker.js?v=2026-12-27h"></script>
+<script src="js/shades.js?v=2026-12-27h"></script><!-- background shades (must load after timetable.js) -->
 <script src="js/collapse.js?v=2026-12-27b"></script><!-- foldable calendar + to-do (after timetable.js) -->
 <script src="js/todo-pen.js?v=2026-12-27b"></script><!-- To Do pen icon (after tracker.js) -->
-<script src="js/studio.js?v=2026-12-30b"></script><!-- Studio page -->
-<script src="js/dates-dmy.js?v=2026-12-29k"></script><!-- dd/mm/yyyy date boxes (whole app) -->
 
 </body>
 </html>

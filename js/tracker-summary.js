@@ -126,32 +126,6 @@ window.TrkSummary = function (c) {
     return `${Math.abs(diff)} ${diff > 0 ? 'more' : 'fewer'} than last ${unit}`;
   }
 
-  // ---------- Money card: spent vs budget for the same period (numbers come from js/finance.js: Finance.summary) ----------
-  function buildMoneyCard(range, unit) {
-    const FN = c.finance ? c.finance() : null;
-    const money = (n) => '$' + Number(n).toLocaleString('en-GB', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
-    const open = '<button type="button" class="trk-btn-ghost" data-act="page" data-page="4">Open Finance</button>';
-    const card = (sub, inner) => `<section class="trk-card"><div class="trk-head"><h3>Money</h3><span class="trk-sub">${esc(sub)}</span></div>${inner}</section>`;
-    if (!FN || !FN.summary) return '';
-    const m = FN.summary(range.start, range.end);
-    if (m.state === 'loading') return card('', '<p class="trk-note">Loading your Finance numbers...</p>');
-    if (m.state === 'error') return card('', '<p class="trk-note">Could not load your Finance data. Open the Finance tab and try again.</p>' + open);
-    if (m.state === 'setup') return card('', '<p class="trk-note">Finance is not set up yet.</p>' + open);
-    const pct = m.budget > 0 ? Math.round(m.spent / m.budget * 100) : (m.spent > 0 ? 100 : 0);
-    const warn = pct >= 90;
-    const tot = m.cats.reduce((a, x) => a + x[1], 0);
-    let acc = 0;
-    const grad = m.cats.map(x => { const f = acc / tot * 360; acc += x[1]; return `${x[2]} ${f}deg ${acc / tot * 360}deg`; }).join(',');
-    const pie = tot > 0 ? `<div class="mny-pie-wrap"><div class="mny-pie" style="background:conic-gradient(${grad})" role="img" aria-label="Spending by category"><span>spent</span></div>
-        <div class="mny-legend">${m.cats.map(x => `<div><span><i style="background:${x[2]}"></i>${esc(x[0])}</span><b>${Math.round(x[1] / tot * 100)}% · ${money(x[1])}</b></div>`).join('')}</div></div>`
-      : '<p class="trk-note">No spending recorded in this period.</p>';
-    return card('this ' + unit, `
-      <div><span class="trk-sub">Spent of budget</span><div class="mny-big">${money(m.spent)} <small>of ${money(m.budget)}</small></div></div>
-      <div class="trk-bar"><span style="width:${Math.min(100, pct)}%${warn ? ';background:linear-gradient(90deg,#d9822b,#e0508a)' : ''}"></span></div>
-      <div class="fit-sum-grid mny-tiles"><div><b>${money(m.left)}</b><span>left</span></div><div><b>${money(m.saved)}</b><span>added to savings</span></div></div>
-      <span class="trk-sub">Where the money went</span>${pie}${open}`);
-  }
-
   // ---------- Fitness card: Garmin days (from js/tracker-fitness.js, read once, shared with the Fitness tab) ----------
   const FIT_GOAL_WORDS = /(lose|weight|kg|run|walk|step|gym|workout|exercise|yoga|swim|cycl|bike|hike|fit|marathon|5k|10k|sleep|stretch|pilates|strength|muscle)/i;
   const avgOf = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
@@ -313,7 +287,7 @@ window.TrkSummary = function (c) {
       return `<div class="trk-sum-goal"><span>${esc(g.name)}</span><div class="trk-bar"><span style="width:${goalPercent(g)}%"></span></div><b>${goalPercent(g)}%</b><em class="${due.late ? 'trk-late' : ''}">${esc(due.text)}</em></div>`;
     }).join('');
 
-    const fitnessCardHtml = buildFitnessCard(now, range, openGoals) + buildMoneyCard(range, unit);
+    const fitnessCardHtml = buildFitnessCard(now, range, openGoals);
 
     const tile = (title, big, sub) => `<div class="trk-tile"><span class="trk-sub">${title}</span><b>${big}</b><span class="trk-sub">${sub}</span></div>`;
     el.innerHTML = `
