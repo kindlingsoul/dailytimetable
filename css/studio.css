@@ -157,3 +157,16 @@ html{overflow-y:scroll}
 
 /* same page position on all three tabs: centred like the Tracker (30 Dec) */
 @media (min-width:1000px){ .sheet{ margin-left:auto !important; margin-right:auto !important; } }
+
+/* phone: schedule edit mode stacks neatly (nothing overlaps or gets cut off) */
+@media (max-width:700px){
+  #studioSection .sp.op{flex-wrap:wrap;row-gap:6px;padding:8px 0;border-bottom:1px solid rgba(240,207,219,.5)}
+  #studioSection .sp.op .lb{flex:1 1 calc(100% - 34px);align-items:flex-start}
+  #studioSection .sp.op .t{flex:1 1 auto;min-width:0}
+  #studioSection .sp.op .t>span{display:block}
+  #studioSection .sp.op .t>span input[type=date]{min-width:132px;box-sizing:border-box}
+  #studioSection .sp.op>span[style*="flex:1"]{flex:1 1 auto !important}
+  #studioSection .sp.op .tys{max-width:46%}
+  #studioSection .sp.op .due{order:1}
+  #studioSection .sp.op>input[type=checkbox]{margin-top:2px}
+}

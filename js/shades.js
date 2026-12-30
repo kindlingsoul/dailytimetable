@@ -246,7 +246,7 @@
   function paintWeek() {
     const cols = document.querySelectorAll('#weekGrid .week-day-col');
     markWeekSel();
-    const wh = document.querySelector('#weekViewSection > .calendar-hint');
+    const wh = document.querySelector('#weekViewSection .calendar-hint');
     if (wh && !wh.dataset.shd) { wh.dataset.shd = '1'; wh.textContent = 'Tap a day to select it. Tap the name on a shade to edit it. Double-tap a block to see or edit it, or double-tap free space to add a block or shade. Hold a day for more choices. Blocked-out ranges show as a banner above the week \u2014 click one to edit or remove it.'; }
     cols.forEach(col => {
       col.querySelectorAll('.shd-wbg').forEach(n => n.remove());
@@ -539,6 +539,22 @@
     const group = document.createElement('div');       // Add + Block out dates sit together, on the right
     group.className = 'shd-wk-actions';
     host.insertBefore(group, before);
+    // small (i) button beside Add: the how-to-tap help shows only when tapped
+    const hintP = document.querySelector('#weekViewSection > .calendar-hint');
+    if (hintP) {
+      const ib = document.createElement('button');
+      ib.type = 'button'; ib.className = 'info-btn'; ib.textContent = 'i';
+      ib.setAttribute('aria-label', 'How to use the week view'); ib.setAttribute('aria-expanded', 'false');
+      const pop = document.createElement('div');
+      pop.className = 'info-pop';
+      pop.appendChild(hintP);
+      group.appendChild(ib);
+      group.appendChild(pop);
+      const setI = o => { pop.classList.toggle('open', o); ib.setAttribute('aria-expanded', o ? 'true' : 'false'); };
+      ib.addEventListener('click', e => { e.stopPropagation(); setI(!pop.classList.contains('open')); });
+      pop.addEventListener('click', e => e.stopPropagation());
+      document.addEventListener('click', () => setI(false));
+    }
     group.appendChild(wrap);
     group.appendChild(before);
     const menu = wrap.querySelector('#shdWkMenu');

@@ -96,3 +96,7 @@
 
 .shd-stop{ margin-top:12px; padding:10px; border-radius:12px; background:var(--stamp-soft); }
 .shd-stop .shd-hint{ margin:6px 0 0; }
+
+/* week view: the (i) help button sits before Add; its pop-up opens under the buttons */
+.shd-wk-actions{ position:relative; }
+.shd-wk-actions .info-pop{ left:0; right:auto; width:min(340px, 100%); }
