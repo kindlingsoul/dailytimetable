@@ -134,6 +134,16 @@ window.TrkFitness = function (c) {
   })();
 
 
+  // The little "i" icons: tap to open or close the help text (hover works on a computer).
+  (function initInfo() {
+    if (window.__trkInfoReady) return; window.__trkInfoReady = true;
+    document.addEventListener('click', (e) => {
+      const b = e.target.closest && e.target.closest('.trk-info');
+      document.querySelectorAll('.trk-info.open').forEach(x => { if (x !== b) x.classList.remove('open'); });
+      if (b) b.classList.toggle('open');
+    });
+  })();
+
   // Double-tap (touch) or double-click (mouse) on a goal card opens its goal box.
   (function initDoubleTap() {
     if (window.__fitDblReady) return; window.__fitDblReady = true;

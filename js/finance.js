@@ -101,7 +101,7 @@ function goalForm(kind,edit){const g=kind==='goal';
  <div class="add">${lab(g?'Due date (optional)':'Trip date (optional)',dateField('gdue',state.gDue,LI))}${g?lab('Saved so far $',`<input data-gs type="number" placeholder="Saved so far $" value="${state.gds}" style="${LI}">`):''}</div>
  <div class="add"><button class="btn" data-${edit?'gsave':'gadd'}="${kind}" style="flex:1">${edit?'Save':'Add'}</button><button class="btn ghost" data-gcancel style="flex:1">Cancel</button></div></div>`}
 function home(){const c=calc('month'),P=cur('month'),pl=Math.round(leftFrac(P,c)*100);
- return `<h2>Finance</h2>
+ return `<h2>Finance<button type="button" class="trk-info" aria-label="How Finance works">i<span class="trk-info-pop">Tap a card to open just that one. Tap a heading to fold or open its section.</span></button></h2>
  <div class="mth" style="justify-content:flex-start;gap:8px;margin-bottom:8px"><button data-mi="-1" ${state.mi===0?'disabled':''} aria-label="Previous month">‹</button><select data-msel aria-label="Choose month" style="border:1px solid var(--line);background:#fff;color:#3a2a33;border-radius:14px;padding:6px 10px;font-size:13px;font-weight:700">${Array.from({length:maxMi()+1},(_,i)=>`<option value="${i}" ${i===state.mi?'selected':''}>${MNAME(i)}</option>`).join('')}</select><button data-mi="1" ${state.mi>=maxMi()?'disabled':''} aria-label="Next month">›</button>${state.mi!==todayMi()?'<button data-mi="latest" style="width:auto;height:auto;border-radius:14px;padding:4px 10px;font-size:12px;color:var(--pink)">Latest month</button>':''}</div>
  <div class="card" data-go="pot:month"><div class="row"><span class="sub">${MNAME(state.mi)} · budget left</span><span class="chev">›</span></div>
  <div class="big">${pl}% left</div>${prog(100-pl,pl<25)}<div class="sub">${money(c.left)} actually left of ${money(bud(P)+c.rev)} (${money(c.owed)} still owed to you isn't counted until it's paid back)</div></div>
@@ -111,8 +111,7 @@ function home(){const c=calc('month'),P=cur('month'),pl=Math.round(leftFrac(P,c)
  </div><div>
  ${sec('loans','Loans','What you owe',`<div class="grid">${LOANS.map(loanCard).join('')||'<div class="note">No loans recorded.</div>'}</div>`)}
  ${sec('reports','Reports','Across the months',`<div class="card" data-go="year"><div class="row"><b>Year view</b><span class="chev">›</span></div><div class="sub">Spending, budget and categories month by month, for any year</div></div>`)}
- </div></div>
- <div class="note">Tap a card to open just that one. Tap a heading to fold or open its section.</div>`}
+ </div></div>`}
 function splitForm(){
  const rv=state.kind==='rev',isG=!!cur(state.pot).kind,sv=state.kind==='sav'&&isG;
  const owed=Math.max(0,state.total-state.mine);

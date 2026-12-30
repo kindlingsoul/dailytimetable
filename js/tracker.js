@@ -475,6 +475,7 @@
   // Called by index.html when a to-do is ticked or unticked.
   async function onTaskToggle(dateStr, item) {
     if (!currentUid || !item || !item.id) return;
+    if (item.studio && window.Studio) Studio.todoToggled(dateStr, item); // Studio project line: tick it there too
     tasksForDate.date = null; // the Tasks page re-reads the to-do list
     try {
       // Same ledger id whether ticked here or from the goal's step, so it only ever pays once.
@@ -485,6 +486,7 @@
   }
   // Called by index.html when a to-do is removed: a ticked one gives its coins back.
   async function onTaskRemoved(dateStr, item) {
+    if (item && item.studio && window.Studio) Studio.todoRemoved(dateStr, item); // Studio project line: offer to remove it there too
     if (!currentUid || !item || !item.id) return;
     tasksForDate.date = null;
     try {
@@ -1254,8 +1256,7 @@
         </li>`;
     }).join('');
     el.innerHTML = `
-      <div class="trk-head"><h2>Tasks</h2><span class="trk-sub">${esc(prettyDay(viewDate))}</span></div>
-      <p class="trk-note">Tick them here or in the timetable. Ticking on either side ticks both, and coins are paid once: ${TASK_COINS} each (today or the last ${DAYS_BACK} days, up to ${MAX_PAID_TODOS_PER_DAY} a day). A to-do linked to a habit pays the habit's coins instead.</p>
+      <div class="trk-head"><h2>Tasks<button type="button" class="trk-info" aria-label="How tasks work">i<span class="trk-info-pop">Tick them here or in the timetable. Ticking on either side ticks both, and coins are paid once: ${TASK_COINS} each (today or the last ${DAYS_BACK} days, up to ${MAX_PAID_TODOS_PER_DAY} a day). A to-do linked to a habit pays the habit's coins instead.</span></button></h2><span class="trk-sub">${esc(prettyDay(viewDate))}</span></div>
       <ul class="trk-list">${rows || '<li class="trk-empty">No to-dos on this day.</li>'}</ul>`;
   }
 
@@ -1352,9 +1353,11 @@
     $, esc, pad, toStr, todayStr, addDays, shortDay, isFrozen, isDone, freqOf, weekStartOf, weekMet,
     habitById, shownStreak, streakLabel, dueLabel, goalPercent,
     habits: () => habits, ledger: () => ledger, goals: () => goals, logs: () => logs,
-    fitness: () => fitness
+    fitness: () => fitness,
+    finance: () => window.Finance || null
   });
   const renderSummary = () => summary.render();
+  if (window.Finance && Finance.onLoad) Finance.onLoad(() => renderSummary());
   const periodRange = (mode, offset) => summary.periodRange(mode, offset);
 
   // ---------- Fitness page: lives in js/tracker-fitness.js ----------
@@ -1487,15 +1490,25 @@
   });
   function showView(which) {
     const day = $('dayViewSection'), week = $('weekViewSection'), trk = $('trackerSection');
+    const stu = $('studioSection');
     document.querySelectorAll('#viewSwitch button').forEach(b => b.setAttribute('aria-selected', b.dataset.view === which ? 'true' : 'false'));
     inTracker = which === 'tracker';
     $('sheetRoot').classList.toggle('in-tracker', inTracker);
-    if (inTracker) stampToday(); else if (typeof updateDateDisplay === 'function') updateDateDisplay();
-    if (which === 'tracker') {
-      lastTimetableView = week.style.display !== 'none' ? 'week' : 'day';
+    $('sheetRoot').classList.toggle('in-studio', which === 'studio');
+    if (stu && which !== 'studio') stu.style.display = 'none';
+    if (inTracker) stampToday(); else if (which !== 'studio' && typeof updateDateDisplay === 'function') updateDateDisplay();
+    if (which === 'studio' && stu) {
+      // Studio page (js/studio.js): hide the timetable and the tracker, show Studio
+      if (day.style.display !== 'none' || week.style.display !== 'none') lastTimetableView = week.style.display !== 'none' ? 'week' : 'day';
+      day.style.display = 'none'; week.style.display = 'none'; trk.style.display = 'none';
+      $('mainTitle').textContent = 'Studio';
+      stu.style.display = 'block';
+      if (window.Studio) Studio.open();
+    } else if (which === 'tracker') {
+      if (day.style.display !== 'none' || week.style.display !== 'none') lastTimetableView = week.style.display !== 'none' ? 'week' : 'day';
       day.style.display = 'none'; week.style.display = 'none';
       trk.style.display = 'block';
-      $('mainTitle').textContent = 'Habit Tracker';
+      $('mainTitle').textContent = 'Tracker';
       viewDate = viewDate > todayStr() ? todayStr() : viewDate;
       tasksForDate.date = null; // re-read to-dos, they may have changed in the timetable
       renderAll();

@@ -68,3 +68,18 @@
   .hdr-actions .trk-coin{ padding:0 8px; gap:5px; }
   .hdr-actions .trk-coin-today{ display:none; }
 }
+
+
+/* Pink page, white cards on every Tracker page (30 Dec) */
+.trk-page{ background:#FFF5F7; }
+.trk-daynav{ background:#fff; border:1px solid var(--trk-pink-line); }
+.trk-daypick:hover{ background:var(--trk-pink-soft); }
+.trk-habit, .trk-task{ background:#fff; border:1px solid var(--trk-pink-line); border-radius:14px; padding:9px 12px; margin-bottom:8px; }
+.trk-habit:last-child, .trk-task:last-child{ border-bottom:1px solid var(--trk-pink-line); }
+.trk-goal:not(.reached), .trk-tile, .trk-card{ background:#fff; }
+.trk-empty{ background:#fff; border:1px solid var(--trk-pink-line); border-radius:14px; padding:12px; }
+
+/* little "i" help icon (tap or hover to read) */
+.trk-info{ position:relative; display:inline-grid; place-items:center; width:20px; height:20px; margin-left:8px; padding:0; border-radius:50%; border:1.5px solid var(--trk-pink); background:#fff; color:var(--trk-pink); font:italic 700 12px Georgia,serif; cursor:pointer; vertical-align:middle; }
+.trk-info .trk-info-pop{ display:none; position:absolute; left:0; top:26px; z-index:30; width:250px; max-width:70vw; padding:8px 10px; border-radius:10px; background:#3D2A31; color:#fff; font:400 12px/1.4 'Inter',sans-serif; font-style:normal; text-align:left; white-space:normal; box-shadow:0 4px 14px rgba(0,0,0,.25); }
+.trk-info:hover .trk-info-pop, .trk-info.open .trk-info-pop{ display:block; }
