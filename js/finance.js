@@ -540,9 +540,9 @@ function summary(start,end){
   const whole=start<=first&&end>=last; // a whole month counts everything recorded on that month's page, even rows dated a few days outside it
   M.exp.forEach(e=>{if(whole||(e[0]>=start&&e[0]<=end)){const v=e[3]-e[6];spent+=v;cats[e[2]]=(cats[e[2]]||0)+v}});
   (M.rev||[]).forEach(r=>{if(whole||(r[0]>=start&&r[0]<=end))rev+=r[2]})}
- Object.keys(POTS).forEach(k=>(POTS[k].sav||[]).forEach(r=>{if(r[0]>=start&&r[0]<=end)saved+=r[2]}));
+ const savList=[];Object.keys(POTS).forEach(k=>(POTS[k].sav||[]).forEach(r=>{if(r[0]>=start&&r[0]<=end){saved+=r[2];savList.push([r[0],POTS[k].name||'Savings',r[2]])}}));savList.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);
  const r2=x=>Math.round(x*100)/100;
  const list=Object.keys(cats).filter(k=>cats[k]>0.005).map(k=>[k,r2(cats[k]),YCOL[k]||'#9a8a93']).sort((x,y)=>y[1]-x[1]);
- return {state:'ready',spent:r2(spent),budget:r2(budget),rev:r2(rev),left:r2(budget+rev-spent),saved:r2(saved),cats:list}}
+ return {state:'ready',spent:r2(spent),budget:r2(budget),rev:r2(rev),left:r2(budget+rev-spent),saved:r2(saved),savList:savList,cats:list}}
 window.Finance={init,open,stop,summary,onLoad:fn=>{onLoadCb=fn}};
 })();

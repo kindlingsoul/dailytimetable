@@ -47,7 +47,7 @@
 .fit-area.gap{ fill:rgba(201,68,111,.22); }
 
 /* hover / tap-and-hold tooltip */
-#fitTip{ position:fixed; z-index:9999; max-width:240px; padding:7px 10px; border-radius:10px; background:#3D2A31; color:#fff; font-size:12px; line-height:1.4; pointer-events:none; box-shadow:0 4px 14px rgba(0,0,0,.25); }
+#fitTip{ white-space:pre-line; position:fixed; z-index:9999; max-width:240px; padding:7px 10px; border-radius:10px; background:#3D2A31; color:#fff; font-size:12px; line-height:1.4; pointer-events:none; box-shadow:0 4px 14px rgba(0,0,0,.25); }
 #fitTip[hidden]{ display:none; }
 .fit-col[data-tip]{ cursor:crosshair; }
 

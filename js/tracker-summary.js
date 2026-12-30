@@ -142,13 +142,17 @@ window.TrkSummary = function (c) {
     const tot = m.cats.reduce((a, x) => a + x[1], 0);
     let acc = 0;
     const grad = m.cats.map(x => { const f = acc / tot * 360; acc += x[1]; return `${x[2]} ${f}deg ${acc / tot * 360}deg`; }).join(',');
+    const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const savTip = (m.savList && m.savList.length)
+      ? ' data-tip="' + esc(m.savList.map(x => x[1] + ' · ' + Number(x[0].slice(8, 10)) + ' ' + MON[Number(x[0].slice(5, 7)) - 1] + ' · +' + money(x[2])).join('\n')) + '"'
+      : '';
     const pie = tot > 0 ? `<div class="mny-pie-wrap"><div class="mny-pie" style="background:conic-gradient(${grad})" role="img" aria-label="Spending by category"><span>spent</span></div>
         <div class="mny-legend">${m.cats.map(x => `<div><span><i style="background:${x[2]}"></i>${esc(x[0])}</span><b>${Math.round(x[1] / tot * 100)}% · ${money(x[1])}</b></div>`).join('')}</div></div>`
       : '<p class="trk-note">No spending recorded in this period.</p>';
     return card('this ' + unit, `
       <div><span class="trk-sub">Spent of budget</span><div class="mny-big">${money(m.spent)} <small>of ${money(m.budget)}</small></div></div>
       <div class="trk-bar"><span style="width:${Math.min(100, pct)}%${warn ? ';background:linear-gradient(90deg,#d9822b,#e0508a)' : ''}"></span></div>
-      <div class="fit-sum-grid mny-tiles"><div><b>${money(m.left)}</b><span>left</span></div><div><b>${money(m.saved)}</b><span>added to savings</span></div></div>
+      <div class="fit-sum-grid mny-tiles"><div><b>${money(m.left)}</b><span>left</span></div><div${savTip}><b>${money(m.saved)}</b><span>added to savings</span></div></div>
       <span class="trk-sub">Where the money went</span>${pie}${open}`);
   }
 
