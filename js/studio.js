@@ -211,7 +211,7 @@ function showPanel(){
   $('x').onclick=closePanel;
   $('inspoBtn').onclick=()=>{
     let t=topics.find(x=>x.pid===p.id);
-    if(!t){const no=Math.max(topNext,...topics.map(x=>x.no+1));topNext=no+1;t={id:nid('tp'),no,name:p.name,themes:CATS[p.cat]?[p.cat]:[],subs:[],summary:p.desc||'',pid:p.id};topics.push(t);p.desc='';schedSave();topCount();toast('Added to Inspo as #'+no+' \u00b7 scheduled '+fmt(p.start)+' \u2013 '+fmt(p.end));showPanel();return}
+    if(!t){const no=Math.max(topNext,...topics.map(x=>x.no+1));topNext=no+1;t={id:nid('tp'),no,name:p.name,themes:CATS[p.cat]?[p.cat]:[],subs:[],summary:p.desc||'',pid:p.id};topics.push(t);p.desc='';schedSave();topCount();toast('Added to Inspo as #'+topics.length+' \u00b7 scheduled '+fmt(p.start)+' \u2013 '+fmt(p.end));showPanel();return}
     tS.open=t.id;tS.sumEd=false;tS.edId=null;tS.sched=null;setMode('top');window.scrollTo({top:0,behavior:'instant'});
   };
   $('stBtn').onclick=e=>{e.stopPropagation();const m=$('stMenu');m.style.display=m.style.display==='none'?'block':'none'};
@@ -644,7 +644,7 @@ $('todayBtn').onclick=()=>{const t=new Date();view={y:t.getFullYear(),m:t.getMon
 // users/{uid}/topics/{id} = { no, name, themes[], subs[], summary, pid }   pid = the calendar project it became
 // Themes ARE the calendar categories (CATS). Sub-themes live in the settings doc (subs) and only show here.
 let topics = [], subs = {}, topNext = 1, mode = 'cal';
-let tS = { sort: 'no', dir: -1, fo: false, fT: '', fS: '', fSt: '', edit: false, open: null, sched: null, add: false, menu: false, edId: null, sumEd: false };
+let tS = { sort: 'no', dir: -1, fo: false, fT: '', fS: '', fSt: '', fM: '', edit: false, open: null, sched: null, add: false, menu: false, edId: null, sumEd: false };
 const tProj = (t) => (t.pid ? projects.find((p) => p.id === t.pid) : null);
 const dm = (s) => { const d = P(s); return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0'); };
 const subsFor = (th) => th.flatMap((k) => subs[k] || []);
@@ -718,15 +718,23 @@ async function topicDelete(t) {
   topics = topics.filter((x) => x !== t); if (tS.open === t.id) tS.open = null; if (tS.edId === t.id) tS.edId = null; if (tS.sched === t.id) tS.sched = null;
   schedSave(); drawTopics(); toast('Topic deleted');
 }
+// the No. column counts 1, 2, 3... in the order topics were created, so it renumbers by itself
+const rk = (t) => [...topics].sort((a, b) => (a.no - b.no) || (topics.indexOf(a) - topics.indexOf(b))).indexOf(t) + 1;
+const inMonth = (t, m) => { const p = tProj(t); return !!p && p.start.slice(0, 7) <= m && p.end.slice(0, 7) >= m; };
+const dmy = (s) => dm(s) + '/' + P(s).getFullYear();
+const TSTAT = ['Not scheduled', 'Scheduled', 'In progress', 'Completed', 'Paused'];
+const statOf = (t) => { const p = tProj(t); if (!p) return 'Not scheduled'; return p.status === 'Done' ? 'Completed' : p.status === 'Planned' ? 'Scheduled' : p.status; };
+const stIcon = (x) => x === 'Not scheduled' ? '' : x === 'Scheduled' ? sic('Planned') : x === 'Completed' ? sic('Done') : sic(x);
 function drawTopics() {
   const box = $('topPart'); if (!box) return;
   if (loaded) topics.forEach((t) => { if (t.pid && !tProj(t)) t.pid = null; });
   topCount();
   const n = topics.length, sc = topics.filter(tProj).length;
-  const keyOf = (t, k) => k === 'no' ? t.no : k === 'name' ? t.name.toLowerCase() : k === 'theme' ? (t.themes[0] || '~').toLowerCase() : k === 'sub' ? (t.subs[0] || '~').toLowerCase() : (tProj(t) ? tProj(t).start : '9999');
-  const ok = (t) => (!tS.fT || t.themes.includes(tS.fT)) && (!tS.fS || t.subs.includes(tS.fS)) && (!tS.fSt || (tS.fSt === 'sch') === !!tProj(t));
+  const keyOf = (t, k) => k === 'no' ? rk(t) : k === 'name' ? t.name.toLowerCase() : k === 'theme' ? (t.themes[0] || '~').toLowerCase() : k === 'sub' ? (t.subs[0] || '~').toLowerCase() : k === 'st' ? TSTAT.indexOf(statOf(t)) : (tProj(t) ? tProj(t).start : '9999');
+  const ok = (t) => (!tS.fT || t.themes.includes(tS.fT)) && (!tS.fS || t.subs.includes(tS.fS)) && (!tS.fSt || statOf(t) === tS.fSt) && (!tS.fM || inMonth(t, tS.fM));
   const rows = topics.filter(ok).sort((a, b) => { const x = keyOf(a, tS.sort), y = keyOf(b, tS.sort); return (x < y ? -1 : x > y ? 1 : 0) * tS.dir; });
-  const active = !!(tS.fT || tS.fS || tS.fSt);
+  const active = !!(tS.fT || tS.fS || tS.fSt || tS.fM);
+  const months = [...new Set(topics.flatMap((t) => { const p = tProj(t); if (!p) return []; const o = []; for (let d = new Date(P(p.start).getFullYear(), P(p.start).getMonth(), 1); d <= P(p.end); d.setMonth(d.getMonth() + 1)) o.push(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0')); return o; }))].sort();
   const allSubs = [...new Set(Object.keys(CATS).flatMap((k) => subs[k] || []))];
   const hd = (k, l) => `<button type="button" class="ths" data-k="${k}">${l}${tS.sort === k ? (tS.dir < 0 ? ' &#9660;' : ' &#9650;') : ''}</button>`;
   const cell = (t, f) => { const arr = f === 'th' ? t.themes : t.subs; return `<button type="button" class="tdd" data-t="${t.id}" data-f="${f}">${arr.length ? arr.map((x) => (f === 'th' ? tchip(x) : `<span class="tch dsh" style="color:${(CATS[subTheme(x)] || { fg: '#777' }).fg};border-color:${(CATS[subTheme(x)] || { fg: '#bbb' }).fg}">${esc(x)}</span>`)).join('') : '<span class="mut">' + (f === 'th' ? '+ theme' : '+ sub-theme') + '</span>'} <small>&#9662;</small></button>`; };
@@ -748,12 +756,13 @@ function drawTopics() {
   };
   const rowHtml = (t) => {
     const p = tProj(t);
-    const st = p ? `<span class="ok">&#10003; Scheduled &middot; ${dm(p.start)} &ndash; ${dm(p.end)}</span>${tS.edit ? ' <button type="button" class="ghost sm tre" data-t="' + t.id + '">Reschedule</button>' : ''}` : `<button type="button" class="btn sm tad" data-t="${t.id}">Add to schedule</button>`;
-    return `<div class="trow${tS.open === t.id ? ' sel' : ''}"><b class="tno">#${t.no}</b><button type="button" class="tnm" data-t="${t.id}">${esc(t.name)}</button><div>${cell(t, 'th')}</div><div>${cell(t, 'sb')}</div><div class="tst">${st}</div>${tS.edit ? `<div class="tac"><button type="button" class="tpe ted" data-t="${t.id}" title="Edit" aria-label="Edit">&#9998;</button><button type="button" class="tpe tdl" data-t="${t.id}" title="Delete" aria-label="Delete">&times;</button></div>` : ''}</div>`
+    const stx = statOf(t), sc2 = p ? `<span class="ok">&#10003; ${dmy(p.start)} &ndash; ${dmy(p.end)}</span>${tS.edit ? ' <button type="button" class="ghost sm tre" data-t="' + t.id + '">Reschedule</button>' : ''}` : `<button type="button" class="btn sm tad" data-t="${t.id}">Add to schedule</button>`;
+    const st = `<span class="tsx s${TSTAT.indexOf(stx)}">${stIcon(stx)} ${stx}</span>`;
+    return `<div class="trow${tS.open === t.id ? ' sel' : ''}"><b class="tno">#${rk(t)}</b><button type="button" class="tnm" data-t="${t.id}">${esc(t.name)}</button><div>${cell(t, 'th')}</div><div>${cell(t, 'sb')}</div><div class="tsc">${sc2}</div><div class="tst">${st}</div>${tS.edit ? `<div class="tac"><button type="button" class="tpe ted" data-t="${t.id}" title="Edit" aria-label="Edit">&#9998;</button><button type="button" class="tpe tdl" data-t="${t.id}" title="Delete" aria-label="Delete">&times;</button></div>` : ''}</div>`
       + (tS.sched === t.id ? schedBox(t) : '') + (tS.edId === t.id ? editBox(t) : '');
   };
   const cur = topics.find((x) => x.id === tS.open);
-  const side = cur ? `<aside class="tside" id="tside"><div class="tsh"><b>#${cur.no} ${esc(cur.name)}</b><button type="button" class="tpe" id="tclose" title="Close" aria-label="Close">&rsaquo;</button></div>
+  const side = cur ? `<aside class="tside" id="tside"><div class="tsh"><b>#${rk(cur)} ${esc(cur.name)}</b><button type="button" class="tpe" id="tclose" title="Close" aria-label="Close">&rsaquo;</button></div>
     <div class="tsl"><span>Summary</span>${tS.sumEd ? '<button type="button" class="tpe tok" id="tsok" title="Save" aria-label="Save">&#10003;</button>' : '<button type="button" class="tpe" id="tpen" title="Edit summary" aria-label="Edit summary">&#9998;</button>'}</div>
     ${tS.sumEd ? `<textarea id="tsta" class="tsta">${esc(cur.summary)}</textarea>` : `<div class="tsum" id="tsum">${cur.summary ? esc(cur.summary) : '<span class="mut">Nothing yet. Tap the pen to jot a quick summary of what you intend to write.</span>'}</div>`}</aside>` : '';
   box.innerHTML = `<div class="tmain"><div class="tleft">
@@ -761,9 +770,9 @@ function drawTopics() {
       <div class="tbtns"><button type="button" class="tic" id="tfil" title="Filter" aria-label="Filter"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M3 4h18l-7 9v6l-4 2v-8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>${active ? '<i class="tdotr"></i>' : ''}</button>
       <button type="button" class="btn sm" id="tadd">+ Topic</button>
       <span style="position:relative"><button type="button" class="tic" id="tmen" title="More" aria-label="More">&#8942;</button><div class="tmenu" id="tmenu" style="display:${tS.menu ? 'block' : 'none'}"><button type="button" id="tmed">${tS.edit ? '&#10003; Done editing' : '&#9998; Edit'}</button><button type="button" id="tmth">Manage themes</button></div></span></div></div>
-    ${tS.fo ? `<div class="tfil"><select id="ftT"><option value="">All themes</option>${Object.keys(CATS).map((k) => `<option ${tS.fT === k ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select><select id="ftS"><option value="">All sub-themes</option>${allSubs.map((k) => `<option ${tS.fS === k ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select><select id="ftSt"><option value="">Any status</option><option value="sch" ${tS.fSt === 'sch' ? 'selected' : ''}>Scheduled</option><option value="not" ${tS.fSt === 'not' ? 'selected' : ''}>Not scheduled</option></select>${active ? '<button type="button" class="ghost sm" id="tclr">Clear filters</button>' : ''}</div>` : ''}
+    ${tS.fo ? `<div class="tfil"><select id="ftT"><option value="">All themes</option>${Object.keys(CATS).map((k) => `<option ${tS.fT === k ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select><select id="ftS"><option value="">All sub-themes</option>${allSubs.map((k) => `<option ${tS.fS === k ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select><select id="ftSt"><option value="">Any status</option>${TSTAT.map((x) => `<option ${tS.fSt === x ? 'selected' : ''}>${x}</option>`).join('')}</select><select id="ftM"><option value="">Any schedule month</option>${months.map((m) => `<option value="${m}" ${tS.fM === m ? 'selected' : ''}>${P(m + '-01').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</option>`).join('')}</select>${active ? '<button type="button" class="ghost sm" id="tclr">Clear filters</button>' : ''}</div>` : ''}
     ${tS.add ? '<div class="tx" style="margin-bottom:8px"><label>New topic</label><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="tnn" placeholder="What is the topic?" style="flex:1;min-width:160px"><button type="button" class="btn sm" id="tnok">Add</button><button type="button" class="ghost sm" id="tnno">Cancel</button></div></div>' : ''}
-    <div class="tbl${tS.edit ? ' ed' : ''}"><div class="trow thd">${hd('no', 'No.')}${hd('name', 'Topic')}${hd('theme', 'Theme')}${hd('sub', 'Sub-themes')}${hd('st', 'Status')}${tS.edit ? '<span></span>' : ''}</div>
+    <div class="tbl${tS.edit ? ' ed' : ''}"><div class="trow thd">${hd('no', 'No.')}${hd('name', 'Topic')}${hd('theme', 'Theme')}${hd('sub', 'Sub-themes')}${hd('sch', 'Schedule')}${hd('st', 'Status')}${tS.edit ? '<span></span>' : ''}</div>
     ${rows.length ? rows.map(rowHtml).join('') : `<div class="mut" style="padding:16px;text-align:center">${n ? 'No topics match the filter.' : 'No topics yet. Tap + Topic to add your first idea.'}</div>`}</div>
     </div>${side}</div>`;
   // ---- wiring ----
@@ -773,8 +782,8 @@ function drawTopics() {
   b('tmen', (e) => { e.stopPropagation(); tS.menu = !tS.menu; drawTopics(); });
   b('tmed', () => { tS.edit = !tS.edit; tS.menu = false; tS.edId = null; drawTopics(); });
   b('tmth', () => { tS.menu = false; drawTopics(); themeManager(); });
-  b('tclr', () => { tS.fT = tS.fS = tS.fSt = ''; drawTopics(); });
-  ['ftT:fT', 'ftS:fS', 'ftSt:fSt'].forEach((x) => { const [i, k] = x.split(':'); const e = $(i); if (e) e.onchange = () => { tS[k] = e.value; drawTopics(); }; });
+  b('tclr', () => { tS.fT = tS.fS = tS.fSt = tS.fM = ''; drawTopics(); });
+  ['ftT:fT', 'ftS:fS', 'ftSt:fSt', 'ftM:fM'].forEach((x) => { const [i, k] = x.split(':'); const e = $(i); if (e) e.onchange = () => { tS[k] = e.value; drawTopics(); }; });
   const addNow = () => { const v = $('tnn').value.trim(); if (!v) { toast('Type the topic first'); return; } const no = Math.max(topNext, ...topics.map((x) => x.no + 1)); topNext = no + 1; topics.push({ id: nid('tp'), no, name: v, themes: [], subs: [], summary: '', pid: null }); tS.add = false; schedSave(); drawTopics(); };
   b('tnok', addNow); b('tnno', () => { tS.add = false; drawTopics(); });
   if ($('tnn')) $('tnn').onkeydown = (e) => { if (e.key === 'Enter') addNow(); if (e.key === 'Escape') { tS.add = false; drawTopics(); } };

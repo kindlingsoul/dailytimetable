@@ -197,8 +197,8 @@ html{overflow-y:scroll}
 #studioSection .tx label{display:block;font-size:11px;font-weight:600;color:var(--mut);margin-top:8px}
 #studioSection .tx input:not([type=checkbox]),#studioSection .tx select,#studioSection .tx textarea{width:100%}
 #studioSection .tbl{background:#fff;border:1px solid var(--pink-l);border-radius:16px;overflow:visible}
-#studioSection .trow{display:grid;grid-template-columns:44px minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.4fr);gap:8px;padding:9px 12px;align-items:center;border-top:1px solid #F5E4E9;font-size:13px}
-#studioSection .tbl.ed .trow{grid-template-columns:44px minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.4fr) auto}
+#studioSection .trow{display:grid;grid-template-columns:44px minmax(0,1.4fr) minmax(0,.9fr) minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr);gap:8px;padding:9px 12px;align-items:center;border-top:1px solid #F5E4E9;font-size:13px}
+#studioSection .tbl.ed .trow{grid-template-columns:44px minmax(0,1.4fr) minmax(0,.9fr) minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr) auto}
 #studioSection .trow.thd{background:var(--pink-s);border-top:0;border-radius:16px 16px 0 0;padding:7px 12px}
 #studioSection .trow.sel{background:var(--gold-s)}
 #studioSection .ths{all:unset;cursor:pointer;font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--pink-d)}
@@ -242,7 +242,17 @@ html{overflow-y:scroll}
   #studioSection .sw .lb2{display:none}
   #studioSection .trow.thd{display:none}
   #studioSection .trow,#studioSection .tbl.ed .trow{grid-template-columns:38px 1fr auto;row-gap:6px}
-  #studioSection .trow>div:nth-child(3),#studioSection .trow>div:nth-child(4),#studioSection .trow>.tst{grid-column:2/4}
+  #studioSection .trow>div:nth-child(3),#studioSection .trow>div:nth-child(4),#studioSection .trow>.tst,#studioSection .trow>.tsc{grid-column:2/4}
+  #studioSection .tsc::before,#studioSection .tst::before{font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--pink-d);margin-right:6px}
+  #studioSection .tsc::before{content:'Schedule'}
+  #studioSection .tst::before{content:'Status'}
   #studioSection .tsta,#studioSection .tsum{max-height:none !important}
 }
 #studioSection .ths{justify-self:start;text-align:left}
+
+#studioSection .tsx{display:inline-flex;gap:6px;align-items:center;font-weight:700;font-size:12.5px;color:var(--mut)}
+#studioSection .tsx.s0{font-weight:500;color:#A89098}
+#studioSection .tsx.s2{color:var(--pink-d)}
+#studioSection .tsx.s3{color:#2f7a66}
+#studioSection .tsx.s4{color:#8a6a14}
+#studioSection .tsc{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
