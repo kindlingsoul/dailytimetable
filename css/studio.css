@@ -256,3 +256,18 @@ html{overflow-y:scroll}
 #studioSection .tsx.s3{color:#2f7a66}
 #studioSection .tsx.s4{color:#8a6a14}
 #studioSection .tsc{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+
+/* bigger Calendar / Inspo switch (31 Dec) */
+#studioSection .sw{padding:3px}
+#studioSection .sw button{padding:9px 24px;font-size:14px;min-width:112px;text-align:center}
+#studioSection .tnm{display:block;width:100%;padding:8px 0}
+#studioSection .tdrop{background:var(--pink-s);border-top:1px dashed var(--pink-l);padding:8px 14px 14px}
+#studioSection .tdrop .tsum{background:#fff}
+@media(max-width:700px){
+  #studioSection .sw button{min-width:0;width:58px;padding:8px 0;font-size:17px;flex:none}
+  #studioSection .rt{flex-wrap:nowrap}
+  #studioSection #newBtn{white-space:nowrap;padding:9px 12px}
+  #studioSection .trow>.tnm{grid-column:2/4}
+}
+#studioSection .tdone{background:#3a9a7a;color:#fff;border:0;border-radius:14px;padding:10px 26px;font-weight:700;font-size:14px}
+#studioSection .tdone:hover{background:#2f7a66}

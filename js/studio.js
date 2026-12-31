@@ -754,15 +754,17 @@ function drawTopics() {
       ${p ? `<div class="two"><div><label>Planned start</label><input type="date" class="eds" value="${p.start}"></div><div><label>Planned end</label><input type="date" class="ede" value="${p.end}"></div></div>` : ''}
       <div class="row"><button type="button" class="btn esv" data-t="${t.id}">Save</button><button type="button" class="ghost tcn">Cancel</button></div></div>`;
   };
+  const phone = window.innerWidth <= 700;
+  const sumBox = (t) => `<div class="tdrop"><div class="tsl"><span>Summary</span>${tS.sumEd ? '<button type="button" class="tpe tok" id="tsok" title="Save" aria-label="Save">&#10003;</button>' : '<button type="button" class="tpe" id="tpen" title="Edit summary" aria-label="Edit summary">&#9998;</button>'}</div>${tS.sumEd ? `<textarea id="tsta" class="tsta">${esc(t.summary)}</textarea>` : `<div class="tsum" id="tsum">${t.summary ? esc(t.summary) : '<span class="mut">Nothing yet. Tap the pen to jot a quick summary of what you intend to write.</span>'}</div>`}</div>`;
   const rowHtml = (t) => {
     const p = tProj(t);
     const stx = statOf(t), sc2 = p ? `<span class="ok">&#10003; ${dmy(p.start)} &ndash; ${dmy(p.end)}</span>${tS.edit ? ' <button type="button" class="ghost sm tre" data-t="' + t.id + '">Reschedule</button>' : ''}` : `<button type="button" class="btn sm tad" data-t="${t.id}">Add to schedule</button>`;
     const st = `<span class="tsx s${TSTAT.indexOf(stx)}">${stIcon(stx)} ${stx}</span>`;
     return `<div class="trow${tS.open === t.id ? ' sel' : ''}"><b class="tno">#${rk(t)}</b><button type="button" class="tnm" data-t="${t.id}">${esc(t.name)}</button><div>${cell(t, 'th')}</div><div>${cell(t, 'sb')}</div><div class="tsc">${sc2}</div><div class="tst">${st}</div>${tS.edit ? `<div class="tac"><button type="button" class="tpe ted" data-t="${t.id}" title="Edit" aria-label="Edit">&#9998;</button><button type="button" class="tpe tdl" data-t="${t.id}" title="Delete" aria-label="Delete">&times;</button></div>` : ''}</div>`
-      + (tS.sched === t.id ? schedBox(t) : '') + (tS.edId === t.id ? editBox(t) : '');
+      + (phone && tS.open === t.id ? sumBox(t) : '') + (tS.sched === t.id ? schedBox(t) : '') + (tS.edId === t.id ? editBox(t) : '');
   };
   const cur = topics.find((x) => x.id === tS.open);
-  const side = cur ? `<aside class="tside" id="tside"><div class="tsh"><b>#${rk(cur)} ${esc(cur.name)}</b><button type="button" class="tpe" id="tclose" title="Close" aria-label="Close">&rsaquo;</button></div>
+  const side = cur && !phone ? `<aside class="tside" id="tside"><div class="tsh"><b>#${rk(cur)} ${esc(cur.name)}</b><button type="button" class="tpe" id="tclose" title="Close" aria-label="Close">&rsaquo;</button></div>
     <div class="tsl"><span>Summary</span>${tS.sumEd ? '<button type="button" class="tpe tok" id="tsok" title="Save" aria-label="Save">&#10003;</button>' : '<button type="button" class="tpe" id="tpen" title="Edit summary" aria-label="Edit summary">&#9998;</button>'}</div>
     ${tS.sumEd ? `<textarea id="tsta" class="tsta">${esc(cur.summary)}</textarea>` : `<div class="tsum" id="tsum">${cur.summary ? esc(cur.summary) : '<span class="mut">Nothing yet. Tap the pen to jot a quick summary of what you intend to write.</span>'}</div>`}</aside>` : '';
   box.innerHTML = `<div class="tmain"><div class="tleft">
@@ -774,12 +776,14 @@ function drawTopics() {
     ${tS.add ? '<div class="tx" style="margin-bottom:8px"><label>New topic</label><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="tnn" placeholder="What is the topic?" style="flex:1;min-width:160px"><button type="button" class="btn sm" id="tnok">Add</button><button type="button" class="ghost sm" id="tnno">Cancel</button></div></div>' : ''}
     <div class="tbl${tS.edit ? ' ed' : ''}"><div class="trow thd">${hd('no', 'No.')}${hd('name', 'Topic')}${hd('theme', 'Theme')}${hd('sub', 'Sub-themes')}${hd('sch', 'Schedule')}${hd('st', 'Status')}${tS.edit ? '<span></span>' : ''}</div>
     ${rows.length ? rows.map(rowHtml).join('') : `<div class="mut" style="padding:16px;text-align:center">${n ? 'No topics match the filter.' : 'No topics yet. Tap + Topic to add your first idea.'}</div>`}</div>
+    ${tS.edit ? '<div style="display:flex;justify-content:center;margin-top:12px"><button type="button" class="tdone" id="tdone">&#10003; Done editing</button></div>' : ''}
     </div>${side}</div>`;
   // ---- wiring ----
   const b = (id, fn) => { const e = $(id); if (e) e.onclick = fn; };
   b('tfil', () => { tS.fo = !tS.fo; drawTopics(); });
   b('tadd', () => { tS.add = !tS.add; drawTopics(); if (tS.add) $('tnn').focus(); });
   b('tmen', (e) => { e.stopPropagation(); tS.menu = !tS.menu; drawTopics(); });
+  b('tdone', () => { tS.edit = false; tS.edId = null; tS.sched = null; drawTopics(); });
   b('tmed', () => { tS.edit = !tS.edit; tS.menu = false; tS.edId = null; drawTopics(); });
   b('tmth', () => { tS.menu = false; drawTopics(); themeManager(); });
   b('tclr', () => { tS.fT = tS.fS = tS.fSt = tS.fM = ''; drawTopics(); });
@@ -825,7 +829,7 @@ function drawTopics() {
   // the summary box grows with its text, then scrolls inside once it is as tall as the list (or as tall as it is wide)
   const sizeSum = () => {
     const el = $('tsta') || $('tsum'); if (!el) return;
-    const side = $('tside'), tbl = box.querySelector('.tbl'); const wide = window.innerWidth > 700;
+    const side = $('tside'), tbl = box.querySelector('.tbl'); const wide = window.innerWidth > 700 && !!side;
     const maxH = wide ? Math.max(200, Math.min(tbl ? tbl.offsetHeight : 600, side.offsetWidth * 1.05)) : 100000;
     el.style.maxHeight = maxH + 'px'; el.style.overflowY = 'auto';
     if (el.id === 'tsta') { el.style.height = 'auto'; el.style.height = Math.min(Math.max(el.scrollHeight + 2, 200), maxH) + 'px'; el.oninput = sizeSum; }
