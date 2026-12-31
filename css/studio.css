@@ -271,3 +271,10 @@ html{overflow-y:scroll}
 }
 #studioSection .tdone{background:#3a9a7a;color:#fff;border:0;border-radius:14px;padding:10px 26px;font-weight:700;font-size:14px}
 #studioSection .tdone:hover{background:#2f7a66}
+#studioSection .tvc{all:unset;cursor:pointer;color:#2f7a66;font-weight:700;font-size:12px}
+#studioSection .tvc:hover{text-decoration:underline}
+#studioSection .tpop button.pgo{display:block;width:100%;background:none;border:0;border-radius:8px;padding:6px 10px 9px;text-align:left;font-weight:600;color:var(--pink);font-size:13.5px}
+#studioSection .pxr{display:flex;justify-content:flex-end}
+#studioSection .tpop button.pcn{background:none;border:0;color:var(--mut);font-size:18px;line-height:1;padding:0 6px;border-radius:8px}
+#studioSection .tpop button.pcn:hover{background:var(--pink-s);color:var(--pink)}
+#studioSection .tpop button.pgo:hover{background:var(--pink-s)}

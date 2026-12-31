@@ -758,7 +758,7 @@ function drawTopics() {
   const sumBox = (t) => `<div class="tdrop"><div class="tsl"><span>Summary</span>${tS.sumEd ? '<button type="button" class="tpe tok" id="tsok" title="Save" aria-label="Save">&#10003;</button>' : '<button type="button" class="tpe" id="tpen" title="Edit summary" aria-label="Edit summary">&#9998;</button>'}</div>${tS.sumEd ? `<textarea id="tsta" class="tsta">${esc(t.summary)}</textarea>` : `<div class="tsum" id="tsum">${t.summary ? esc(t.summary) : '<span class="mut">Nothing yet. Tap the pen to jot a quick summary of what you intend to write.</span>'}</div>`}</div>`;
   const rowHtml = (t) => {
     const p = tProj(t);
-    const stx = statOf(t), sc2 = p ? `<span class="ok">&#10003; ${dmy(p.start)} &ndash; ${dmy(p.end)}</span>${tS.edit ? ' <button type="button" class="ghost sm tre" data-t="' + t.id + '">Reschedule</button>' : ''}` : `<button type="button" class="btn sm tad" data-t="${t.id}">Add to schedule</button>`;
+    const stx = statOf(t), sc2 = p ? `<button type="button" class="ok tvc" data-t="${t.id}" title="View in calendar">&#10003; ${dmy(p.start)} &ndash; ${dmy(p.end)}</button>${tS.edit ? ' <button type="button" class="ghost sm tre" data-t="' + t.id + '">Reschedule</button>' : ''}` : `<button type="button" class="btn sm tad" data-t="${t.id}">Add to schedule</button>`;
     const st = `<span class="tsx s${TSTAT.indexOf(stx)}">${stIcon(stx)} ${stx}</span>`;
     return `<div class="trow${tS.open === t.id ? ' sel' : ''}"><b class="tno">#${rk(t)}</b><button type="button" class="tnm" data-t="${t.id}">${esc(t.name)}</button><div>${cell(t, 'th')}</div><div>${cell(t, 'sb')}</div><div class="tsc">${sc2}</div><div class="tst">${st}</div>${tS.edit ? `<div class="tac"><button type="button" class="tpe ted" data-t="${t.id}" title="Edit" aria-label="Edit">&#9998;</button><button type="button" class="tpe tdl" data-t="${t.id}" title="Delete" aria-label="Delete">&times;</button></div>` : ''}</div>`
       + (phone && tS.open === t.id ? sumBox(t) : '') + (tS.sched === t.id ? schedBox(t) : '') + (tS.edId === t.id ? editBox(t) : '');
@@ -794,6 +794,19 @@ function drawTopics() {
   box.querySelectorAll('.ths').forEach((h) => h.onclick = () => { const k = h.dataset.k; if (tS.sort === k) tS.dir = -tS.dir; else { tS.sort = k; tS.dir = k === 'no' ? -1 : 1; } drawTopics(); });
   box.querySelectorAll('.tdd').forEach((d) => d.onclick = (e) => { e.stopPropagation(); if (popFor && popFor.t === d.dataset.t && popFor.f === d.dataset.f) closePop(); else openPop(d); });
   box.querySelectorAll('.tnm').forEach((d) => d.onclick = () => { tS.open = tS.open === d.dataset.t ? null : d.dataset.t; tS.sumEd = false; drawTopics(); });
+  box.querySelectorAll('.tvc').forEach((d) => d.onclick = (e) => {
+    e.stopPropagation();
+    const pop = $('tpop'), r = d.getBoundingClientRect(); popFor = { t: d.dataset.t, f: 'vc' };
+    pop.innerHTML = '<div class="pxr"><button type="button" class="pcn" title="Close" aria-label="Close">&times;</button></div><button type="button" class="pgo">&#128197; View in calendar</button>';
+    pop.style.display = 'block'; pop.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 220)) + 'px'; pop.style.top = (r.bottom + 4) + 'px';
+    pop.querySelector('.pcn').onclick = closePop;
+    pop.querySelector('.pgo').onclick = () => {
+      const t = topics.find((x) => x.id === d.dataset.t), pj = t && tProj(t); closePop(); if (!pj) return;
+      if (calView !== 'all' && calView !== pj.cal) calView = pj.cal;
+      view = { y: P(pj.start).getFullYear(), m: P(pj.start).getMonth() };
+      setMode('cal'); openProject(pj.id);
+    };
+  });
   box.querySelectorAll('.tad').forEach((d) => d.onclick = () => { tS.sched = d.dataset.t; tS.edId = null; drawTopics(); });
   box.querySelectorAll('.tre').forEach((d) => d.onclick = () => { tS.sched = d.dataset.t; tS.edId = null; drawTopics(); });
   box.querySelectorAll('.ted').forEach((d) => d.onclick = () => { tS.edId = tS.edId === d.dataset.t ? null : d.dataset.t; tS.sched = null; drawTopics(); });
