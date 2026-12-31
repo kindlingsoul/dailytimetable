@@ -282,10 +282,10 @@ window.TrkSummary = function (c) {
         }).join('');
         const poss = habPossible(h, now.days);
         const n = Math.min(habDoneIn(h, now.days), poss);
-        return `<div class="trk-grid-row"><span class="trk-grid-icon" aria-hidden="true">${esc(h.icon)}</span><span class="trk-grid-name">${esc(h.name)}</span><span class="trk-cells">${cells}</span><b>${n}/${poss}</b></div>`;
+        return `<div class="trk-grid-row trk-hrow"><span class="trk-grid-icon" aria-hidden="true">${esc(h.icon)}</span><span class="trk-grid-name" data-tip="${esc(h.name)}">${esc(h.name)}</span><span class="trk-cells">${cells}</span><b>${n}/${poss}</b></div>`;
       }).join('');
       const dayHead = allDays.map(d => { const [y, m, dd] = d.split('-').map(Number); return `<span>${['S', 'M', 'T', 'W', 'T', 'F', 'S'][new Date(y, m - 1, dd).getDay()]}</span>`; }).join('');
-      habitRows = `<div class="trk-grid-row trk-grid-head"><span class="trk-grid-icon"></span><span class="trk-grid-name"></span><span class="trk-cells">${dayHead}</span><b></b></div>` + habitRows +
+      habitRows = `<div class="trk-grid-row trk-grid-head trk-hrow"><span class="trk-grid-icon"></span><span class="trk-grid-name"></span><span class="trk-cells">${dayHead}</span><b></b></div>` + habitRows +
         `<div class="trk-legend"><span><i class="trk-cell on"></i>Done</span><span><i class="trk-cell off"></i>Missed</span><span><i class="trk-cell frozen"></i>Blocked out</span><span><i class="trk-cell future"></i>Coming up</span></div>`;
     } else {
       habitRows = vis.map(h => {

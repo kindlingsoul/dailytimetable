@@ -94,3 +94,7 @@
 .mny-tiles{ gap:8px; text-align:left; }
 .mny-tiles > div{ background:#fff; border:1px solid var(--trk-pink-line); border-radius:12px; padding:8px 10px; }
 .mny-tiles b{ font-size:18px; }
+
+/* Habits this week: the name takes all the free space, the tick boxes keep an even width so rows line up; long names show in full on hover / long-press (31 Dec) */
+.trk-hrow .trk-grid-name{ flex:1 1 auto; min-width:0; width:auto; }
+.trk-hrow .trk-cells{ flex:0 0 clamp(128px, 46%, 178px); }

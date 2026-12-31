@@ -667,20 +667,19 @@ function setMode(m) {
   if (m === 'top') drawTopics(); else render();
 }
 let popFor = null;
-function closePop() { popFor = null; const p = root && $('tpop'); if (p) p.style.display = 'none'; }
+function closePop() { popFor = null; const p = root && root.querySelector('#tpop'); if (p) p.remove(); }
+// the little menus open INSIDE the cell that was tapped (no screen coordinates), so they always show up right under it
+function makePop(btn) { closePop(); const pop = document.createElement('div'); pop.id = 'tpop'; pop.className = 'tpop'; btn.parentElement.appendChild(pop); return pop; }
 function openPop(btn) {
   const t = topics.find((x) => x.id === btn.dataset.t), f = btn.dataset.f; if (!t) return;
+  const pop = makePop(btn);
   popFor = { t: t.id, f };
-  const pop = $('tpop');
   let body = '';
   if (f === 'th') body = Object.entries(CATS).map(([n, c]) => `<label class="pit"><input type="checkbox" data-v="${esc(n)}" ${t.themes.includes(n) ? 'checked' : ''}><i style="background:${c.bg};border-color:${c.fg}"></i>${esc(n)}</label>`).join('');
   else if (!t.themes.length) body = '<div class="mut" style="padding:6px 8px">Pick a theme first.</div>';
   else body = t.themes.map((k) => ((subs[k] || []).length ? `<div class="pgh">${esc(k)}</div>` + subs[k].map((s) => `<label class="pit"><input type="checkbox" data-v="${esc(s)}" ${t.subs.includes(s) ? 'checked' : ''}>${esc(s)}</label>`).join('') : `<div class="mut" style="padding:4px 8px">No sub-themes under ${esc(k)}.</div>`)).join('');
   pop.innerHTML = body + '<div class="phint">Add or edit themes in &#8942; &rarr; Manage themes</div>';
-  const r = btn.getBoundingClientRect();
-  pop.style.display = 'block';
-  pop.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 240)) + 'px';
-  pop.style.top = (r.bottom + 4) + 'px';
+  pop.onclick = (e) => e.stopPropagation();
   pop.querySelectorAll('input').forEach((i) => i.onchange = () => {
     const v = i.dataset.v, arr = f === 'th' ? t.themes : t.subs, k = arr.indexOf(v);
     if (i.checked && k < 0) arr.push(v); if (!i.checked && k >= 0) arr.splice(k, 1);
@@ -727,6 +726,7 @@ const statOf = (t) => { const p = tProj(t); if (!p) return 'Not scheduled'; retu
 const stIcon = (x) => x === 'Not scheduled' ? '' : x === 'Scheduled' ? sic('Planned') : x === 'Completed' ? sic('Done') : sic(x);
 function drawTopics() {
   const box = $('topPart'); if (!box) return;
+  popFor = null;
   if (loaded) topics.forEach((t) => { if (t.pid && !tProj(t)) t.pid = null; });
   topCount();
   const n = topics.length, sc = topics.filter(tProj).length;
@@ -796,9 +796,8 @@ function drawTopics() {
   box.querySelectorAll('.tnm').forEach((d) => d.onclick = () => { tS.open = tS.open === d.dataset.t ? null : d.dataset.t; tS.sumEd = false; drawTopics(); });
   box.querySelectorAll('.tvc').forEach((d) => d.onclick = (e) => {
     e.stopPropagation();
-    const pop = $('tpop'), r = d.getBoundingClientRect(); popFor = { t: d.dataset.t, f: 'vc' };
+    const pop = makePop(d); popFor = { t: d.dataset.t, f: 'vc' }; pop.onclick = (ev) => ev.stopPropagation();
     pop.innerHTML = '<div class="pxr"><button type="button" class="pcn" title="Close" aria-label="Close">&times;</button></div><button type="button" class="pgo">&#128197; View in calendar</button>';
-    pop.style.display = 'block'; pop.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 220)) + 'px'; pop.style.top = (r.bottom + 4) + 'px';
     pop.querySelector('.pcn').onclick = closePop;
     pop.querySelector('.pgo').onclick = () => {
       const t = topics.find((x) => x.id === d.dataset.t), pj = t && tProj(t); closePop(); if (!pj) return;
@@ -999,7 +998,6 @@ function build() {
   </div>
   <div id="topPart" style="display:none"></div>
   </div>
-  <div id="tpop" class="tpop" style="display:none"></div>
   <div class="overlay" id="ov"><div class="panel" id="panel"></div></div>
   <div class="toast" id="toast"></div>`;
   $('dow').innerHTML = DOW.map((d) => `<div>${d}</div>`).join('');

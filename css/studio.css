@@ -278,3 +278,7 @@ html{overflow-y:scroll}
 #studioSection .tpop button.pcn{background:none;border:0;color:var(--mut);font-size:18px;line-height:1;padding:0 6px;border-radius:8px}
 #studioSection .tpop button.pcn:hover{background:var(--pink-s);color:var(--pink)}
 #studioSection .tpop button.pgo:hover{background:var(--pink-s)}
+
+/* menus open inside the tapped cell (31 Dec) */
+#studioSection .trow>div{position:relative}
+#studioSection .tpop{position:absolute !important;top:100%;left:0;z-index:30}
