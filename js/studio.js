@@ -174,10 +174,11 @@ function showPanel(){
   const tile=i=>{const dd=i.end?P(i.date).getDate()+'–'+P(i.end).getDate():P(i.date).getDate();const due=i.k==='m';const c=due?DUE:p.c;return `<div class="tile" style="background:${c.bg};color:${c.fg}">${dd}<small>${P(i.date).toLocaleDateString('en-GB',{month:'short'})}</small></div>`};
   const sub=i=>i.k==='m'?(i.min?mins(i.min):'')+(i.type==='publish'?'':' deadline'):(i.min===0?'Free':i.perDay?mins(i.min)+' per day':mins(i.min));
   const keep=window.scrollY;
+  const lt=topics.find(x=>x.pid===p.id);
   $('detail').innerHTML=`<div class="dcard">
   <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><h3 style="margin:0">${esc(p.name)}</h3><button class="icon" id="x" aria-label="Close" style="flex:none">&times;</button></div>
-  <div style="font-size:12px;color:var(--mut);margin:6px 0">${fmt(p.start)} – ${fmtY(p.end)} · ${days} days · <span class="chip" style="cursor:default;padding:1px 8px"><i style="background:${p.c.bg};box-shadow:0 0 0 1.5px ${p.c.fg}"></i>${p.cat}</span></div>
-  ${p.desc?`<p style="margin:8px 0">${esc(p.desc)}</p>`:''}
+  <div style="font-size:12px;color:var(--mut);margin:6px 0">${fmt(p.start)} – ${fmtY(p.end)} · ${days} days · <span class="chip" style="cursor:default;padding:1px 8px"><i style="background:${p.c.bg};box-shadow:0 0 0 1.5px ${p.c.fg}"></i>${p.cat}</span> <button type="button" id="inspoBtn" class="ghost" style="padding:2px 10px;font-size:12px;border-radius:14px">&#128161; ${lt?'Open in Inspo':'Add to Inspo'}</button></div>
+  ${p.desc&&!lt?`<p style="margin:8px 0">${esc(p.desc)}</p>`:''}
   <div class="row" style="border-bottom:1px solid #F0E3E8;padding-bottom:10px;row-gap:10px">
     <div style="flex:1"><div style="font-size:12px;color:var(--mut)">Estimated workload</div><div style="font-size:17px;font-weight:600">${mins(tot)}</div></div>
     <div style="flex:1"><div style="font-size:12px;color:var(--mut)">Articles to publish</div><div style="font-size:17px;font-weight:600">${pubs}</div></div>
@@ -208,6 +209,11 @@ function showPanel(){
   <div class="row" style="margin-top:12px"><button class="btn" id="ed">Edit project</button><button class="danger" id="del">Delete</button></div>
   <div id="sub"></div></div>`;
   $('x').onclick=closePanel;
+  $('inspoBtn').onclick=()=>{
+    let t=topics.find(x=>x.pid===p.id);
+    if(!t){const no=Math.max(topNext,...topics.map(x=>x.no+1));topNext=no+1;t={id:nid('tp'),no,name:p.name,themes:CATS[p.cat]?[p.cat]:[],subs:[],summary:p.desc||'',pid:p.id};topics.push(t);p.desc='';schedSave();topCount();toast('Added to Inspo as #'+no+' \u00b7 scheduled '+fmt(p.start)+' \u2013 '+fmt(p.end));showPanel();return}
+    tS.open=t.id;tS.sumEd=false;tS.edId=null;tS.sched=null;setMode('top');window.scrollTo({top:0,behavior:'instant'});
+  };
   $('stBtn').onclick=e=>{e.stopPropagation();const m=$('stMenu');m.style.display=m.style.display==='none'?'block':'none'};
   $('detail').querySelectorAll('.stOpt').forEach(b=>b.onclick=()=>{if(b.dataset.s==='Resume'){p.status='Planned'}else p.status='Paused';render();showPanel()});
   $('nn').oninput=e=>{p.notes=e.target.value;schedSave()};
@@ -537,7 +543,7 @@ function editForm(p,day,draft){
   if(!CATS[q.cat])q.cat=Object.keys(CATS)[0];
   $('panel').innerHTML=`<h3>${isNew?'New project':'Edit project'}</h3><div class="form">
   <label>Name</label><input id="fn" value="${esc(q.name)}" placeholder="e.g. 7 Days of Breaking the Routine">
-  <label>Description</label><textarea id="fd">${esc(q.desc)}</textarea>
+  ${isNew||!topics.some(x=>x.pid===q.id)?`<label>Description</label><textarea id="fd">${esc(q.desc)}</textarea>`:''}
   <label>Category <button type="button" id="fcEd" style="background:none;border:0;color:var(--pink);font-size:11px;font-weight:600;padding:0 4px">&#9998; Edit categories</button></label><select id="fc">${Object.keys(CATS).map(c=>`<option ${c===q.cat?'selected':''}>${c}</option>`).join('')}</select>
   <label>Which calendar?</label><div class="seg" id="fcal">${CALS.map((c,k)=>`<label><input type="radio" name="cl" value="${c.id}" ${(q.cal&&CALS.some(x=>x.id===q.cal)?q.cal:(calView!=='all'?calView:(CALS.some(x=>x.id===defView)?defView:CALS[0].id)))===c.id?'checked':''}> ${esc(c.name)}</label>`).join('')}</div>
   <label>Colour</label><div id="pal" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px"></div>
@@ -546,7 +552,7 @@ function editForm(p,day,draft){
   <div class="row" style="margin-top:14px"><button class="btn" id="sv">Save</button><button class="ghost" id="cn">Cancel</button></div></div>`;
   $('ov').classList.add('open');
   let pick=(draft&&draft.pick)||(p&&p.c)||CATS[q.cat];
-  const grab=()=>({pick,q:{name:$('fn').value,desc:$('fd').value,cat:$('fc').value,cal:(root.querySelector('input[name=cl]:checked')||{}).value,start:$('fs').value,end:$('fe').value}});
+  const grab=()=>({pick,q:{name:$('fn').value,desc:$('fd')?$('fd').value:q.desc,cat:$('fc').value,cal:(root.querySelector('input[name=cl]:checked')||{}).value,start:$('fs').value,end:$('fe').value}});
   $('fcEd').onclick=()=>{const d=grab();catManager(()=>editForm(p,day,d))};
   const drawPal=()=>{$('pal').innerHTML=PAL.map((c,i)=>`<button type="button" data-i="${i}" title="${c.n}" aria-label="${c.n}" style="width:34px;height:34px;border-radius:50%;background:${c.bg};border:${c.bg===pick.bg?'3px solid '+c.fg:'2px solid #fff'};box-shadow:0 0 0 1px #E4CED6;padding:0"></button>`).join('');
     $('pal').insertAdjacentHTML('beforeend',`<label title="Pick any colour" style="position:relative;width:34px;height:34px;border-radius:50%;background:conic-gradient(#f66,#fd6,#6d8,#6cf,#a6f,#f6b,#f66);box-shadow:0 0 0 ${pick.custom?'3px '+pick.fg:'1px #E4CED6'};cursor:pointer;margin:0"><input type="color" id="cc" value="${pick.hex||'#C8436F'}" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;padding:0;border:0"></label><span style="font-size:11px;color:var(--mut);align-self:center">Colour wheel</span>`);
@@ -561,7 +567,7 @@ function editForm(p,day,draft){
   $('sv').onclick=()=>{const n=$('fn').value.trim();if(!n){toast('Please give it a name');return}
     let s=$('fs').value,e=$('fe').value;if(e<s)e=s;
     if(isNew){const np={id:nid('p'),name:n,desc:$('fd').value,cat:$('fc').value,c:pick,cal:root.querySelector('input[name=cl]:checked').value,status:'Planned',start:s,end:e,notes:'',tasks:[],ms:[{id:nid('m'),date:e,label:'Deadline',short:'Due',type:'deadline',min:0,done:false}]};projects.push(np);openId=np.id;toast('Added to the '+calLabel(np.cal)+' calendar')}
-    else Object.assign(p,{name:n,desc:$('fd').value,cat:$('fc').value,c:pick,cal:root.querySelector('input[name=cl]:checked').value,start:s,end:e});
+    else Object.assign(p,{name:n,desc:$('fd')?$('fd').value:p.desc,cat:$('fc').value,c:pick,cal:root.querySelector('input[name=cl]:checked').value,start:s,end:e});
     $('ov').classList.remove('open');render();showPanel()};
 }
 
@@ -685,7 +691,7 @@ function openPop(btn) {
 }
 function syncTopicProject(t) {
   const p = tProj(t); if (!p) return;
-  const cat = firstCat(t); p.name = t.name; p.cat = cat; p.c = Object.assign({}, CATS[cat]); p.desc = t.summary || ''; render();
+  const cat = firstCat(t); p.name = t.name; p.cat = cat; p.c = Object.assign({}, CATS[cat]); render();
 }
 function applyDates(p, s, e) {
   if (e < s) e = s;
@@ -702,8 +708,13 @@ function applyDates(p, s, e) {
   p.tasks.forEach((x) => { if (x.date > e) x.date = e; if (x.end && x.end > e) x.end = e; });
 }
 async function topicDelete(t) {
-  const yes = await askCard('Delete this topic?', '"' + t.name + '" will be deleted.' + (tProj(t) ? ' Its project stays on the calendar.' : ''), 'Yes', 'No');
+  const pj = tProj(t);
+  const yes = await askCard('Delete this topic?', pj ? '"' + t.name + '" is on your calendar (' + fmt(pj.start) + ' \u2013 ' + fmt(pj.end) + '). Deleting it removes the topic and the calendar project with its tasks. Any lines in your to-do lists are removed too.' : '"' + t.name + '" will be deleted.', pj ? 'Yes, delete both' : 'Yes', pj ? 'No, keep' : 'No');
   if (!yes) return;
+  if (pj) {
+    [...pj.tasks.map((o) => [o, 't']), ...pj.ms.map((o) => [o, 'm'])].forEach(([o, k]) => removeLines(pj, o, k));
+    projects = projects.filter((x) => x !== pj); if (openId === pj.id) closePanel(); render();
+  }
   topics = topics.filter((x) => x !== t); if (tS.open === t.id) tS.open = null; if (tS.edId === t.id) tS.edId = null; if (tS.sched === t.id) tS.sched = null;
   schedSave(); drawTopics(); toast('Topic deleted');
 }
@@ -782,7 +793,7 @@ function drawTopics() {
     if (p) { applyDates(p, s, e || s); toast('Dates saved'); }
     else {
       const cat = firstCat(t), en = e && e >= s ? e : s;
-      const np = { id: nid('p'), name: t.name, desc: t.summary || '', cat, c: Object.assign({}, CATS[cat]), cal: x.querySelector('.sc').value, status: 'Planned', start: s, end: en, notes: '', tasks: [], ms: [{ id: nid('m'), date: en, label: 'Deadline', short: 'Due', type: 'deadline', min: 0, done: false }] };
+      const np = { id: nid('p'), name: t.name, desc: '', cat, c: Object.assign({}, CATS[cat]), cal: x.querySelector('.sc').value, status: 'Planned', start: s, end: en, notes: '', tasks: [], ms: [{ id: nid('m'), date: en, label: 'Deadline', short: 'Due', type: 'deadline', min: 0, done: false }] };
       projects.push(np); t.pid = np.id; toast('Added to the ' + calLabel(np.cal) + ' calendar');
     }
     tS.sched = null; render(); schedSave(); drawTopics();
