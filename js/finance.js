@@ -655,6 +655,21 @@ async function load(){
   loaded=true;
  }catch(err){loadErr='Could not load your finance data. Check your connection and try again.'}
  loading=false;render();if(onLoadCb)try{onLoadCb()}catch(e){}}
+// When you come back to the app (for example on your phone after typing on the PC), look for newer data.
+// Only if nothing here is waiting to be saved; re-reads at most once a minute.
+let lastRef=0;
+async function refresh(){
+ if(!loaded||loading||saving||needsSetup||!colFn||!H||!H.isConnected||Date.now()-lastRef<60000)return;
+ lastRef=Date.now();
+ const pend=()=>{const n=docsNow();return Object.keys(n).some(k=>lastJ[k]!==n[k])||Object.keys(lastJ).some(k=>!(k in n)&&lastJ[k]!==null)};
+ if(pend())return;
+ try{
+  const snap=await colFn().get();
+  const changed=snap.docs.some(d=>lastJ[d.id]!==(d.data()||{}).value)||snap.docs.length!==Object.keys(lastJ).length;
+  if(!changed||pend()||saving)return;
+  loaded=false;Object.keys(lastJ).forEach(k=>delete lastJ[k]);
+  await load();
+ }catch(e){}}
 function startEmpty(){setCats();PLANS=[{from:0,inc:[],fix:[],sub:[],sav:[],ln:[],lp:[]}];POTS={};MONTHS={};LOANS=[];BILLS=[];needsSetup=false;state.mi=todayMi();render();flush()}
 function importFile(f){
  if(!f)return;
@@ -679,7 +694,7 @@ function init(host,getCol){
  const hlClr=()=>H.querySelectorAll('.plrow.hl').forEach(x=>x.classList.remove('hl'));
  const hlOn=e=>{hlClr();const b=e.target.closest&&e.target.closest('[data-pldel]');if(b){const r=b.closest('.plrow');if(r)r.classList.add('hl')}};
  H.addEventListener('mouseover',hlOn);H.addEventListener('touchstart',hlOn,{passive:true});H.addEventListener('mouseleave',hlClr);H.addEventListener('touchend',()=>setTimeout(hlClr,400));
- document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flush()});
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flush();else refresh()});
  window.addEventListener('pagehide',()=>{flush()});
  let rz=null;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(loaded&&!needsSetup&&state.view==='year'&&H.isConnected&&H.offsetParent)render()},250)});
  render()}
