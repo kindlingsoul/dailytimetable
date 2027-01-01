@@ -152,7 +152,7 @@ window.TrkSummary = function (c) {
     return card('this ' + unit, `
       <div><span class="trk-sub">Spent of budget</span><div class="mny-big">${money(m.spent)} <small>of ${money(m.budget)}</small></div></div>
       <div class="trk-bar"><span style="width:${Math.min(100, pct)}%${warn ? ';background:linear-gradient(90deg,#d9822b,#e0508a)' : ''}"></span></div>
-      <div class="fit-sum-grid mny-tiles"><div><b>${money(m.left)}</b><span>left</span></div><div${savTip}><b>${money(m.saved)}</b><span>added to savings</span></div></div>
+      <div class="fit-sum-grid mny-tiles"><div><b>${money(m.left)}</b><span>left</span></div><div${savTip}><b>${money(m.saved)}</b><span>added to savings</span></div>${m.lump>0?`<div><b>${money(m.lump)}</b><span>🔒 set aside for lump sums</span></div>`:''}</div>
       <span class="trk-sub">Where the money went</span>${pie}${open}`);
   }
 
