@@ -99,7 +99,7 @@ function goalCard(k){const P=cur(k),c=calc(k),u=delUI(P.kind==='goal'?'goals':'t
  if(!P.active){const sv=P.saved||0,q=P.budget>0?Math.min(100,Math.round(sv/P.budget*100)):0;return `<div class="card" data-go="pot:${k}"><div class="row"><b>${escA(P.name)}</b>${u.chev}</div>${prog(q)}<div class="sub">${q}% saved · ${money(Math.max(0,P.budget-sv))} to go${P.due?' · by '+P.due:''}</div>${u.ask}</div>`}
  const p=P.budget>0?Math.round(c.left/P.budget*100):0;return `<div class="card" data-go="pot:${k}"><div class="row"><b>${escA(P.name)}</b>${u.chev}</div>${prog(100-p,p<25)}<div class="sub">${money(c.left)} budget left of ${money(P.budget)}</div>${u.ask}</div>`}
 function sec(k,title,sub,body,addKind){const open=state.secShut[k]!==true;
- return `<div style="display:flex;align-items:center;gap:8px;margin:14px 0 8px"><button data-sec="${k}" aria-expanded="${open}" style="all:unset;box-sizing:border-box;flex:1;display:flex;align-items:baseline;gap:8px;cursor:pointer;color:#3a2a33"><span style="color:var(--pink);width:14px">${open?'▾':'▸'}</span><b style="font-size:16px">${title}</b><span class="sub">${sub}</span></button>${['goals','trips','bill','loans','lump'].includes(k)?`<span style="white-space:nowrap">${state.sMenu===k?`<button data-sadd="${k}" aria-label="Add" title="Add" ${TB}>＋</button><button data-sdelmode aria-label="Delete cards" title="Delete" ${TB} ${state.sDel?'data-on':''}>🗑</button>`:''}<button data-smenu="${k}" aria-label="Options" title="Options" style="all:unset;cursor:pointer;color:var(--pink);font-size:18px;line-height:1;padding:0 6px">⋮</button></span>`:''}</div>${open?(addKind&&state.addG===addKind?goalForm(addKind):'')+(k==='loans'&&state.addL?loanForm():'')+(k==='lump'&&state.addLp?lumpForm():'')+(k==='bill'&&B.add?billForm():'')+body:''}`}
+ return `<div style="display:flex;align-items:center;gap:8px;margin:14px 0 8px"><button data-sec="${k}" aria-expanded="${open}" style="all:unset;box-sizing:border-box;flex:1;display:flex;align-items:baseline;gap:8px;cursor:pointer;color:#3a2a33"><span style="color:var(--pink);width:14px">${open?'▾':'▸'}</span><b style="font-size:16px">${title}</b><span class="sub">${sub}</span></button>${['goals','trips','bill','loans','lump'].includes(k)?`<span style="white-space:nowrap">${state.sMenu===k?`<button data-sadd="${k}" aria-label="Add" title="Add" ${TB}>＋</button>${k==='bill'?`<button data-bxp="" aria-label="Export" title="Export" ${TB}>⬇</button>`:''}<button data-sdelmode aria-label="Delete cards" title="Delete" ${TB} ${state.sDel?'data-on':''}>🗑</button>`:''}<button data-smenu="${k}" aria-label="Options" title="Options" style="all:unset;cursor:pointer;color:var(--pink);font-size:18px;line-height:1;padding:0 6px">⋮</button></span>`:''}</div>${open?(addKind&&state.addG===addKind?goalForm(addKind):'')+(k==='loans'&&state.addL?loanForm():'')+(k==='lump'&&state.addLp?lumpForm():'')+(k==='bill'&&B.add?billForm():'')+body:''}`}
 function lumpForm(){return `<div class="card" style="cursor:default"><b>New lump sum to save for</b><div class="add">${lab('What I am saving for',`<input data-lmn placeholder="e.g. Car insurance" value="${escA(state.lmn||'')}" style="${LI}">`)}${lab('Cost $',`<input data-lmt type="number" placeholder="Cost $" value="${escA(state.lmt||'')}" style="${LI}">`)}</div><div class="add">${lab('Lump sum due on',dateField('gdue',state.gDue,LI))}${lab('Saved so far $ (optional)',`<input data-lmp type="number" placeholder="0" value="${escA(state.lmp||'')}" style="${LI}">`)}</div><div class="add"><button class="btn" data-lmadd style="flex:1">Add</button><button class="btn ghost" data-lmcancel style="flex:1">Cancel</button></div></div>`}
 function loanForm(){return `<div class="card" style="cursor:default"><b>New loan</b><div class="add">${lab('Name',`<input data-ln placeholder="Name" value="${escA(state.lfn||'')}" style="${LI}">`)}${lab('Total owed $',`<input data-lt type="number" placeholder="Total owed $" value="${escA(state.lft||'')}" style="${LI}">`)}</div><div class="add">${lab('Paid so far $',`<input data-lpd2 type="number" placeholder="Paid so far $" value="${escA(state.lfp||'')}" style="${LI}">`)}${lab('Interest (optional)',`<input data-lr placeholder="e.g. 2.5%" value="${escA(state.lfr||'')}" style="${LI}">`)}</div><div class="add">${lab('Due date (optional)',dateField('gdue',state.gDue,LI))}</div><div class="add"><button class="btn" data-ladd style="flex:1">Add</button><button class="btn ghost" data-lcancel style="flex:1">Cancel</button></div></div>`}
 function delUI(sk,id,name){if(!(state.sDel&&state.sMenu===sk))return {chev:'<span class="chev">›</span>',ask:''};
@@ -495,10 +495,10 @@ document.addEventListener('click',()=>{if(hideArrow&&H&&H.isConnected){hideArrow
 .fin .bl-tab td{padding:7px 4px;border-bottom:1px solid var(--line,#f0d9e2);vertical-align:middle}
 .fin .bl-x{all:unset;cursor:pointer;color:#8a7580;font-size:15px;padding:2px 6px}
 .fin .bl-sm{width:62px;padding:4px 6px;border:1px solid var(--line,#f0d9e2);border-radius:10px;font-size:13px;background:#fff;color:#3a2a33;box-sizing:border-box}
-`;document.head.appendChild(st)})();
+`+xcss('.fin .xw');document.head.appendChild(st)})();
 const B={id:'',add:false,draft:null,pe:false,menu:false,edit:false,delAsk:false,dlg:null};
 function bNewId(){return 'B'+Math.random().toString(36).slice(2,8)}
-function bFix(b){return {id:b.id||bNewId(),name:b.name||'Person',fee:Number(b.fee)||0,by:b.by==='s'?'s':'h',h:Number(b.h)||1,mode:b.mode==='n'?'n':'m',n:Number(b.n)||4,day:Number(b.day)||25,s:(b.s||[]).map(x=>({d:x.d,h:Number(x.h)||0})),a:(b.a||[]).map(x=>({d:x.d,h:Number(x.h)||0,c:x.c?1:0})),paid:(b.paid||[]).map(x=>({d:x.d,a:Number(x.a)||0,c:Number(x.c)||0,rev:x.rev?1:0})),ov:b.ov==null||b.ov===''?null:Number(b.ov)}}
+function bFix(b){return {id:b.id||bNewId(),name:b.name||'Person',fee:Number(b.fee)||0,by:b.by==='s'?'s':'h',h:Number(b.h)||1,mode:b.mode==='n'?'n':'m',n:Number(b.n)||4,day:Number(b.day)||25,s:(b.s||[]).map(x=>({d:x.d,h:Number(x.h)||0})),a:(b.a||[]).map(x=>({d:x.d,h:Number(x.h)||0,c:x.c?1:0})),paid:(b.paid||[]).map(x=>({d:x.d,a:Number(x.a)||0,c:Number(x.c)||0,rev:x.rev?1:0,it:Array.isArray(x.it)?x.it.map(y=>({d:y.d,h:Number(y.h)||0,t:y.t||'s',a:Number(y.a)||0})):null})),ov:b.ov==null||b.ov===''?null:Number(b.ov)}}
 function curBill(){return BILLS.find(x=>x.id===B.id)}
 function byS(b){return b.by==='s'}
 function bHrs(b){return b.s.reduce((a,x)=>a+x.h,0)+b.a.filter(x=>x.c).reduce((a,x)=>a+x.h,0)}
@@ -510,8 +510,8 @@ function bH(n){return (Math.round(n*100)/100)+' h'}
 function bUnit(b){return money(b.fee)+(byS(b)?' per session':'/hour')}
 function bOrd(n){const t=n%100;if(t>=11&&t<=13)return 'th';return {1:'st',2:'nd',3:'rd'}[n%10]||'th'}
 function bRule(b){return b.mode==='n'?'Bills every '+b.n+' sessions':'Bills monthly on the '+b.day+bOrd(b.day)}
-function bDateGet(a){const b=curBill();if(a==='bdlg')return B.dlg?B.dlg.d:'';const [k,i]=a.split(':');if(!b)return '';const L=k==='bsd'?b.s:k==='bad'?b.a:b.paid;return L[i]?L[i].d:''}
-function bDateSet(a,v){const b=curBill();if(a==='bdlg'){if(B.dlg)B.dlg.d=v;return}const [k,i]=a.split(':');if(!b)return;const L=k==='bsd'?b.s:k==='bad'?b.a:b.paid;if(!L[i])return;L[i].d=v;if(k==='bsd')b.s.sort((x,y)=>x.d<y.d?-1:1);else if(k==='bad')b.a.sort((x,y)=>x.d<y.d?-1:1);else b.paid.sort((x,y)=>x.d<y.d?1:-1)}
+function bDateGet(a){const b=curBill();if(a==='bdlg')return B.dlg?B.dlg.d:'';if(a==='bxf')return B.dlg.x.from;if(a==='bxt')return B.dlg.x.to;const [k,i]=a.split(':');if(!b)return '';const L=k==='bsd'?b.s:k==='bad'?b.a:b.paid;return L[i]?L[i].d:''}
+function bDateSet(a,v){const b=curBill();if(a==='bdlg'){if(B.dlg)B.dlg.d=v;return}if(a==='bxf'){B.dlg.x.from=v;return}if(a==='bxt'){B.dlg.x.to=v;return}const [k,i]=a.split(':');if(!b)return;const L=k==='bsd'?b.s:k==='bad'?b.a:b.paid;if(!L[i])return;L[i].d=v;if(k==='bsd')b.s.sort((x,y)=>x.d<y.d?-1:1);else if(k==='bad')b.a.sort((x,y)=>x.d<y.d?-1:1);else b.paid.sort((x,y)=>x.d<y.d?1:-1)}
 function billCard(b,i){const dd=bDue(b),u=delUI('bill','b:'+i,b.name),goal=b.mode==='n'?b.n:0,tot=Math.max(b.s.length,goal);
  let t='';for(let j=0;j<tot;j++)t+=`<span class="bl-t ${j<b.s.length?'on':'goal'}">${j<b.s.length?'✓':''}</span>`;
  b.a.forEach(x=>{t+=`<span class="bl-t ab${x.c?' ch':''}" title="Absent ${dlong(x.d)}">A</span>`});
@@ -536,7 +536,7 @@ function billForm(){const d=B.draft,h=d.by==='h';
 function billPage(){const b=curBill(),back='<button class="back" data-go="home">‹ Finance summary</button>';
  if(!b)return back+'<div class="note">That person is gone.</div>';
  const E=B.pe,dd=bDue(b),owe=bOwe(b),ph=byS(b)?'':'';
- const menu=B.menu?`<div style="position:absolute;right:0;top:30px;z-index:5;background:#fff;border:1px solid var(--pink);border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.15);min-width:200px;overflow:hidden"><button class="bl-mi" data-bedit="1">Edit fee and billing rule</button><button class="bl-mi" data-bdelp="1">Delete person</button></div>`:'';
+ const menu=B.menu?`<div style="position:absolute;right:0;top:30px;z-index:5;background:#fff;border:1px solid var(--pink);border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.15);min-width:200px;overflow:hidden"><button class="bl-mi" data-bedit="1">Edit fee and billing rule</button><button class="bl-mi" data-bxp="${b.id}">Export this person…</button><button class="bl-mi" data-bdelp="1">Delete person</button></div>`:'';
  const del=B.delAsk?`<div class="split" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px"><span style="flex:1;min-width:150px">Delete <b>${escA(b.name)}</b> and all their sessions and payments?</span><button data-bdelyes style="border:0;background:var(--pink);color:#fff;border-radius:10px;padding:7px 12px;cursor:pointer">Delete</button><button data-bdelno style="border:1px solid var(--pink);background:#fff;color:var(--pink);border-radius:10px;padding:7px 12px;cursor:pointer">Keep</button></div>`:'';
  const h=byS(b);
  const ed=B.edit?`<div class="card" style="cursor:default"><b>Edit</b>
@@ -561,7 +561,68 @@ function billPage(){const b=curBill(),back='<button class="back" data-go="home">
  ${b.a.length?`<h2 style="font-size:15px">Absences</h2><table class="bl-tab">${arows}</table>${E?'<div class="sub">Tap "Not charged" to charge anyway, for example for a last-minute cancel.</div>':''}`:''}</div>
  <div><h2 style="font-size:15px">Payments received</h2><table class="bl-tab">${pays}</table></div></div>
  ${E?'<div class="note">Change a date, hours or amount in any row. The ✕ removes it.</div>':''}`}
-function billDlg(){const d=B.dlg;if(!d)return '';const b=BILLS.find(x=>x.id===d.id);if(!b){B.dlg=null;return ''}let inner;
+// ---- Billing export: Basic list ("Sessions billed") or Invoice, as text / PDF / image / Excel (CSV) ----
+function xcss(s){return `${s} .xb{border:1px solid #f0d9e2;border-radius:12px;padding:12px;margin-bottom:12px;background:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#3a2a33}
+${s} .xh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}${s} .xh b{font-size:17px;color:#e0508a}
+${s} .xh span,${s} .xs{font-size:12px;color:#8a7580}${s} table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+${s} td{padding:5px 2px;border-bottom:1px solid #f0d9e2}${s} td.n{text-align:right;white-space:nowrap}${s} tr.pd{color:#8a7580}${s} tr.tt td{font-weight:700}`}
+function xInP(X,d){const t=todayIso().slice(0,7);if(X.per==='all')return true;if(X.per==='this')return d.slice(0,7)===t;
+ if(X.per==='last'){const [y,m]=t.split('-').map(Number),p=new Date(y,m-2,1);return d.slice(0,7)===p.getFullYear()+'-'+String(p.getMonth()+1).padStart(2,'0')}
+ return (!X.from||d>=X.from)&&(!X.to||d<=X.to)}
+function xPerLabel(X){if(X.per==='this')return MNAME(todayMi());if(X.per==='last')return MNAME(todayMi()-1);if(X.per==='all')return 'All time';return (X.from?dlong(X.from):'the start')+' to '+(X.to?dlong(X.to):'today')}
+const X_W={s:'Session',c:'Absence (charged)',j:'Adjustment'};
+function xRows(X){const out=[];
+ BILLS.filter(b=>!X.scope||b.id===X.scope).forEach(b=>{const cost=h=>byS(b)?b.fee:r2(b.fee*h);
+  b.paid.forEach(pd=>{if(pd.it&&pd.it.length){pd.it.forEach(x=>{if(xInP(X,x.d))out.push({b,d:x.d,w:X_W[x.t]||'Session',h:x.t==='j'?0:x.h,a:x.a,st:'Paid '+fmt(pd.d),paid:1})})}
+   else if(xInP(X,pd.d))out.push({b,d:pd.d,w:'Payment (sessions not listed)',h:0,a:pd.a,st:'Paid '+fmt(pd.d),paid:1})});
+  b.s.forEach(x=>{if(xInP(X,x.d))out.push({b,d:x.d,w:'Session',h:x.h,a:cost(x.h),st:'Not paid yet',paid:0})});
+  b.a.forEach(x=>{if(xInP(X,x.d))out.push({b,d:x.d,w:x.c?'Absence (charged)':'Absence (not charged)',h:x.h,a:x.c?cost(x.h):0,st:x.c?'Not paid yet':'Not charged',paid:0,nc:!x.c})});
+  if(b.ov!=null&&r2(b.ov-bCalc(b))!==0&&xInP(X,todayIso()))out.push({b,d:todayIso(),w:'Adjustment',h:0,a:r2(b.ov-bCalc(b)),st:'Not paid yet',paid:0})});
+ return out.sort((p,q)=>p.b.name.localeCompare(q.b.name)||(p.d<q.d?-1:p.d>q.d?1:0))}
+function xModel(X){const R=xRows(X),ids=[...new Set(R.map(r=>r.b.id))];
+ return {X,R,multi:ids.length>1,blocks:ids.map(id=>{const all=R.filter(r=>r.b.id===id),rs=all.filter(r=>!r.nc),tot=r2(rs.reduce((a,r)=>a+r.a,0)),pd=r2(rs.filter(r=>r.paid).reduce((a,r)=>a+r.a,0));return {b:all[0].b,rs,tot,paid:pd,due:r2(tot-pd)}})}}
+function xLines(M){const X=M.X,inv=X.fmt==='inv';
+ return M.blocks.map(k=>{const b=k.b,L=[{k:'h',a:inv?'Invoice':'Sessions billed',b:xPerLabel(X)}];
+  if(inv||M.multi)L.push({k:'s',a:(inv?'For: ':'')+b.name+(inv?' · '+bUnit(b):'')});
+  k.rs.forEach(r=>L.push({k:'r',a:fmt(r.d),b:r.w+(byS(b)||!r.h?'':' · '+bH(r.h)),c:money(r.a)+(r.paid&&!inv?' ✓':''),p:r.paid}));
+  if(inv)L.push({k:'t',a:'Total',c:money(k.tot)},{k:'n',a:'Already paid',c:money(k.paid)},{k:'t',a:'Amount due',c:money(k.due)});
+  else L.push({k:'t',a:'To pay',c:money(k.due)});
+  return L})}
+function xText(M){const bl=xLines(M);if(!bl.length)return 'Nothing in this period';
+ return bl.map(L=>L.map(l=>l.k==='h'?l.a+' - '+l.b:l.k==='s'?l.a:l.k==='r'?l.a+' · '+l.b.replace(/^Session( · )?/,'')+(l.b.replace(/^Session( · )?/,'')?' · ':'')+l.c:l.a+': '+l.c).join('\n')).join('\n\n')}
+function xBody(M){const bl=xLines(M);
+ return bl.map(L=>`<div class="xb">${L.map(l=>l.k==='h'?`<div class="xh"><b>${escA(l.a)}</b><span>${escA(l.b)}</span></div>`:l.k==='s'?`<div class="xs">${escA(l.a)}</div>`:'').join('')}<table>${L.filter(l=>l.k!=='h'&&l.k!=='s').map(l=>l.k==='r'?`<tr class="${l.p?'pd':''}"><td>${l.a}</td><td>${escA(l.b)}</td><td class="n">${l.c}</td></tr>`:`<tr class="${l.k==='t'?'tt':''}"><td colspan="2">${escA(l.a)}</td><td class="n">${l.c}</td></tr>`).join('')}</table></div>`).join('')||'<div class="xs">Nothing in this period</div>'}
+function xCsv(M){const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+ return '\ufeff'+[['Person','Date','What','Hours','Amount','Status'],...M.R.map(r=>[r.b.name,fmt(r.d),r.w,byS(r.b)||!r.h?'':r.h,r.a,r.st])].map(r=>r.map(q).join(',')).join('\r\n')}
+function xCanvas(M){const bl=xLines(M),W=640,P=28,RH=28,F='system-ui,-apple-system,Segoe UI,Roboto,sans-serif';let Hh=P*2;bl.forEach(L=>{Hh+=L.length*RH+24});if(!bl.length)Hh+=RH;
+ const sc=2,c=document.createElement('canvas');c.width=W*sc;c.height=Hh*sc;const g=c.getContext('2d');g.scale(sc,sc);g.fillStyle='#fff';g.fillRect(0,0,W,Hh);let y=P;
+ if(!bl.length){g.fillStyle='#8a7580';g.font='15px '+F;g.fillText('Nothing in this period',P,y+19)}
+ bl.forEach(L=>{L.forEach(l=>{const base=y+19;g.textAlign='left';
+  if(l.k==='h'){g.fillStyle='#e0508a';g.font='bold 19px '+F;g.fillText(l.a,P,base);g.fillStyle='#8a7580';g.font='14px '+F;g.textAlign='right';g.fillText(l.b,W-P,base)}
+  else if(l.k==='s'){g.fillStyle='#8a7580';g.font='14px '+F;g.fillText(l.a,P,base)}
+  else{g.strokeStyle='#f0d9e2';g.beginPath();g.moveTo(P,y+RH-3);g.lineTo(W-P,y+RH-3);g.stroke();g.fillStyle=l.p?'#8a7580':'#3a2a33';g.font=(l.k==='t'?'bold ':'')+'15px '+F;
+   if(l.k==='r'){g.fillText(l.a,P,base);g.fillText(l.b,P+110,base)}else g.fillText(l.a,P,base);g.textAlign='right';g.fillText(l.c,W-P,base)}
+  y+=RH});y+=24});return c}
+function xPrint(M){const f=document.createElement('iframe');f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.appendChild(f);
+ const d=f.contentWindow.document;d.open();d.write('<!doctype html><html><head><meta charset="utf-8"><title>Billing</title><style>body{margin:0;padding:24px}'+xcss('.xw')+'</style></head><body class="xw">'+xBody(M)+'</body></html>');d.close();
+ setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){}setTimeout(()=>f.remove(),60000)},300)}
+function bDownload(name,blob){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+function bCopy(t){const fb=()=>{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}a.remove();return ok};
+ if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(t).then(()=>true,()=>fb());return Promise.resolve(fb())}
+function xDlg(d){const X=d.x,sel=(f,v,o)=>`<select data-bxf="${f}" style="${LI}">${o.map(([a,b])=>`<option value="${escA(a)}" ${a===v?'selected':''}>${escA(b)}</option>`).join('')}</select>`;
+ if(!X.shown)return `<div class="bl-dlg"><h3>Export Billing</h3><div class="sub">Choose what to export.</div>
+ <div class="add">${lab('Who',sel('scope',X.scope,[['','Everyone'],...BILLS.map(b=>[b.id,b.name])]))}</div>
+ <div class="add">${lab('Period',sel('per',X.per,[['this','This month ('+MNAME(todayMi())+')'],['last','Last month ('+MNAME(todayMi()-1)+')'],['all','All time'],['pick','Pick dates…']]))}</div>
+ ${X.per==='pick'?`<div class="add">${lab('From',dateField('bxf',X.from,LI))}${lab('To',dateField('bxt',X.to,LI))}</div>`:''}
+ <div class="add">${lab('Layout',`<div class="seg" style="margin:0"><button class="${X.fmt==='sb'?'cur':''}" data-bxfmt="sb">Basic list</button><button class="${X.fmt==='inv'?'cur':''}" data-bxfmt="inv">Invoice</button></div>`)}</div>
+ <div class="add">${lab('Export as',sel('out',X.out,[['copy','Copy as text'],['pdf','PDF / print'],['img','Image'],['csv','Excel (CSV)']]))}</div>
+ <div class="add"><button class="btn" data-bxgo style="flex:1">Preview export</button><button class="btn ghost" data-bdx style="flex:1">Cancel</button></div></div>`;
+ const M=xModel(X),OB={copy:'Copy as text',pdf:'🖨 Print / save as PDF',img:'Save as image',csv:'⬇ Download Excel (CSV)'}[X.out];
+ const body=X.out==='csv'?`<div class="sub">The spreadsheet will have ${M.R.length} row${M.R.length===1?'':'s'}: person, date, what, hours, amount, status.</div><div style="max-height:280px;overflow:auto;margin:6px 0"><table class="bl-tab" style="font-size:12px"><tr><td><b>Person</b></td><td><b>Date</b></td><td><b>What</b></td><td><b>Hours</b></td><td style="text-align:right"><b>Amount</b></td><td><b>Status</b></td></tr>${M.R.map(r=>`<tr><td>${escA(r.b.name)}</td><td>${fmt(r.d)}</td><td>${escA(r.w)}</td><td>${byS(r.b)||!r.h?'':r.h}</td><td style="text-align:right">${money(r.a)}</td><td>${escA(r.st)}</td></tr>`).join('')||'<tr><td colspan="6" class="sub">Nothing in this period</td></tr>'}</table></div>`
+  :`<div class="xw" style="max-height:300px;overflow:auto;margin:6px 0">${xBody(M)}</div>`;
+ return `<div class="bl-dlg" style="max-width:440px"><h3>Export preview</h3>${body}${d.msg?`<div class="note">${escA(d.msg)}</div>`:''}
+ <div class="add"><button class="btn" data-bxact style="flex:1 1 100%">${OB}</button><button class="btn ghost" data-bxback style="flex:1">‹ Back</button><button class="btn ghost" data-bdx style="flex:1">Close</button></div></div>`}
+function billDlg(){const d=B.dlg;if(!d)return '';if(d.t==='x')return `<div class="bl-ov">${xDlg(d)}</div>`;const b=BILLS.find(x=>x.id===d.id);if(!b){B.dlg=null;return ''}let inner;
  if(d.t==='r')inner=`<h3>Payment recorded ✓</h3><div class="sub">Add this to Revenue (money in) on your Finance month page?</div>
  <div class="add">${lab('Date',dateField('bdlg',d.d,LI))}</div><div class="add">${lab('Where from',`<input data-bdw value="${escA(d.w)}" style="${LI}">`)}</div><div class="add">${lab('Amount $',`<input data-bda type="number" value="${d.a}" style="${LI}">`)}</div>
  <div class="add"><button class="btn" data-brvok style="flex:1">✓ Add to revenue</button><button class="btn ghost" data-bdx style="flex:1">Not now</button></div>`;
@@ -572,8 +633,18 @@ function billDlg(){const d=B.dlg;if(!d)return '';const b=BILLS.find(x=>x.id===d.
 function billClick(e){const T=e.target;let x;
  if(T.closest('[data-sdelask],[data-sdelyes],[data-sdelno]'))return false;
  if(x=T.closest('[data-bdlg]')){const [t,id]=x.dataset.bdlg.split(':'),b=BILLS.find(z=>z.id===id);if(b){B.dlg={t,id,d:todayIso(),h:b.h};state.dp.attr=''}render();return true}
- if(x=T.closest('[data-bpay]')){const b=BILLS.find(z=>z.id===x.dataset.bpay);if(b){const amt=bOwe(b),pay={d:todayIso(),a:amt,c:bCnt(b),rev:0};b.paid.unshift(pay);b.s=[];b.a=[];b.ov=null;B.dlg={t:'r',id:b.id,d:todayIso(),a:amt,w:'Billing: '+b.name,pay}}render();return true}
+ if(x=T.closest('[data-bpay]')){const b=BILLS.find(z=>z.id===x.dataset.bpay);if(b){const amt=bOwe(b),cs=h=>byS(b)?b.fee:r2(b.fee*h),it=[...b.s.map(z=>({d:z.d,h:z.h,t:'s',a:cs(z.h)})),...b.a.filter(z=>z.c).map(z=>({d:z.d,h:z.h,t:'c',a:cs(z.h)}))],adj=r2(amt-r2(it.reduce((q,z)=>q+z.a,0)));if(adj!==0)it.push({d:todayIso(),h:0,t:'j',a:adj});const pay={d:todayIso(),a:amt,c:bCnt(b),rev:0,it};b.paid.unshift(pay);b.s=[];b.a=[];b.ov=null;B.dlg={t:'r',id:b.id,d:todayIso(),a:amt,w:'Billing: '+b.name,pay}}render();return true}
  if(x=T.closest('[data-brev]')){const b=curBill(),p=b&&b.paid[Number(x.dataset.brev)];if(p)B.dlg={t:'r',id:b.id,d:p.d,a:p.a,w:'Billing: '+b.name,pay:p};render();return true}
+ if(x=T.closest('[data-bxp]')){B.menu=false;state.sMenu='';state.dp.attr='';B.dlg={t:'x',x:{scope:x.dataset.bxp||'',per:'this',fmt:'sb',out:'copy',from:'',to:'',shown:0},msg:''};render();return true}
+ if(x=T.closest('[data-bxfmt]')){B.dlg.x.fmt=x.dataset.bxfmt;B.dlg.x.out=x.dataset.bxfmt==='inv'?'pdf':'copy';render();return true}
+ if(T.closest('[data-bxgo]')){B.dlg.x.shown=1;B.dlg.msg='';state.dp.attr='';render();return true}
+ if(T.closest('[data-bxback]')){B.dlg.x.shown=0;B.dlg.msg='';render();return true}
+ if(T.closest('[data-bxact]')){const d=B.dlg,M=xModel(d.x),o=d.x.out,st=todayIso();
+  if(o==='copy'){bCopy(xText(M)).then(ok=>{d.msg=ok?'Copied. Paste it into your message.':'Could not copy here. Try the PDF or image option instead.';render()})}
+  else if(o==='pdf'){xPrint(M);d.msg='In the print window, choose Save as PDF or your printer.';render()}
+  else if(o==='img'){xCanvas(M).toBlob(bl=>{if(bl){bDownload('billing-'+st+'.png',bl);d.msg='Image saved to your downloads.'}else d.msg='Could not make the image.';render()})}
+  else{bDownload('billing-'+st+'.csv',new Blob([xCsv(M)],{type:'text/csv;charset=utf-8'}));d.msg='Spreadsheet downloaded.';render()}
+  return true}
  if(T.closest('[data-bdx]')){B.dlg=null;state.dp.attr='';render();return true}
  if(T.closest('[data-bdok]')){const d=B.dlg,b=d&&BILLS.find(z=>z.id===d.id);if(b){const he=H.querySelector('[data-bdh]'),hh=he?(Number(he.value)||0):b.h;if(d.t==='a'){b.a.push({d:d.d,h:hh,c:0});b.a.sort((p,q)=>p.d<q.d?-1:1)}else{b.s.push({d:d.d,h:hh});b.s.sort((p,q)=>p.d<q.d?-1:1)}}B.dlg=null;state.dp.attr='';render();return true}
  if(T.closest('[data-brvok]')){const d=B.dlg;if(d){const amt=Number(H.querySelector('[data-bda]').value)||0,w=cleanName(H.querySelector('[data-bdw]').value)||'Billing';if(amt>0){const [y,m]=d.d.split('-').map(Number),mi=Math.max(0,miOf(y,m-1)),M=MONTHS[mi]||(MONTHS[mi]=blankMonth(mi));M.rev=M.rev||[];M.rev.push([d.d,w,amt]);if(d.pay)d.pay.rev=1}}B.dlg=null;state.dp.attr='';render();return true}
@@ -598,6 +669,7 @@ function billClick(e){const T=e.target;let x;
  if(x=T.closest('[data-go]')){const v=x.dataset.go;if(v.indexOf('bill:')===0){B.id=v.slice(5);B.pe=false;B.menu=false;B.edit=false;B.delAsk=false;B.dlg=null;state.view='bill';render();return true}}
  return false}
 function billChange(e){const t=e.target;let m;
+ if(t.matches('[data-bxf]')){B.dlg.x[t.dataset.bxf]=t.value;render();return true}
  if(t.matches('[data-bf]')){B.draft[t.dataset.bf]=t.value;return true}
  if(t.matches('[data-bdh]')){if(B.dlg)B.dlg.h=Number(t.value)||0;return true}
  if(t.matches('[data-bdw]')){if(B.dlg)B.dlg.w=t.value;return true}
